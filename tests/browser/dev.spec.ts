@@ -43,7 +43,7 @@ for (const path of ["/", "/callback.html?code=development-test-code"]) {
       await expect(page.locator("#code")).toHaveText("development-test-code");
     } else {
       await expect(
-        page.getByRole("heading", { name: "Caleb Kan" }),
+        page.getByRole("link", { name: "Email calebkan1106@gmail.com" }),
       ).toBeVisible();
     }
     await expect.poll(() => connected).toBe(true);

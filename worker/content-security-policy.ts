@@ -1,7 +1,7 @@
 export const DOCUMENT_POLICIES: ReadonlyMap<string, string> = new Map([
   [
     "/index.html",
-    "default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: https://*.scdn.co; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'",
+    "default-src 'self'; script-src 'self'; style-src 'self'; font-src 'none'; img-src 'self' data: https://*.scdn.co; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'",
   ],
   [
     "/callback.html",

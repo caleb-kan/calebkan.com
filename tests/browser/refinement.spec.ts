@@ -212,7 +212,9 @@ for (const font of ["system-ui", "Verdana"]) {
   });
 }
 
-for (const width of [320, 375]) {
+// Narrow cards place the toggle above the email. Wider cards keep it beside
+// the email, which stays centered on the card.
+for (const width of [320, 375, 640, 768, 1280]) {
   for (const textSize of ["100%", "200%"]) {
     test(`contact content and theme control remain separate at ${width}px with ${textSize} text`, async ({
       page,
@@ -233,20 +235,22 @@ for (const width of [320, 375]) {
 
       const layout = await page.evaluate(() => {
         const card = document.querySelector(".card-main");
-        const heading = document.getElementById("page-title");
         const toggle = document.querySelector(".theme-toggle");
-        if (!card || !heading || !toggle) {
-          throw new Error("The portfolio heading and theme control must exist");
+        const contact = document.querySelector(".contact-line");
+        const activity = document.querySelector(".activity");
+        if (!card || !toggle || !contact || !activity) {
+          throw new Error("The contact row and theme control must exist");
         }
         return {
           pageWidth: document.documentElement.scrollWidth,
           viewportWidth: window.innerWidth,
           card: card.getBoundingClientRect().toJSON(),
-          heading: heading.getBoundingClientRect().toJSON(),
           toggle: toggle.getBoundingClientRect().toJSON(),
+          contact: contact.getBoundingClientRect().toJSON(),
+          contentRight: activity.getBoundingClientRect().right,
           content: Array.from(
             card.querySelectorAll(
-              '#page-title, a[href^="mailto:"], .social-links, .social-links a',
+              '.contact-label, a[href^="mailto:"], .social-links, .social-links a',
             ),
             (element) => ({
               name: element.getAttribute("aria-label") || element.className,
@@ -257,15 +261,15 @@ for (const width of [320, 375]) {
       });
 
       expect(layout.pageWidth).toBeLessThanOrEqual(layout.viewportWidth);
-      const overlaps =
-        layout.heading.left < layout.toggle.right &&
-        layout.heading.right > layout.toggle.left &&
-        layout.heading.top < layout.toggle.bottom &&
-        layout.heading.bottom > layout.toggle.top;
-      expect(overlaps, "The heading must not overlap the theme control").toBe(
-        false,
-      );
       for (const { name, box } of layout.content) {
+        const overlaps =
+          box.left < layout.toggle.right &&
+          box.right > layout.toggle.left &&
+          box.top < layout.toggle.bottom &&
+          box.bottom > layout.toggle.top;
+        expect(overlaps, `${name} must not overlap the theme control`).toBe(
+          false,
+        );
         expect(box.left, `${name} left edge`).toBeGreaterThanOrEqual(
           layout.card.left,
         );
@@ -278,6 +282,21 @@ for (const width of [320, 375]) {
         expect(box.bottom, `${name} bottom edge`).toBeLessThanOrEqual(
           layout.card.bottom,
         );
+      }
+      const center = (box: { left: number; right: number }) =>
+        (box.left + box.right) / 2;
+      const middle = (box: { top: number; bottom: number }) =>
+        (box.top + box.bottom) / 2;
+      expect(layout.toggle.right).toBeCloseTo(layout.contentRight, 0);
+      if (width > 600) {
+        expect(
+          Math.abs(middle(layout.toggle) - middle(layout.contact)),
+        ).toBeLessThanOrEqual(1);
+        expect(
+          Math.abs(center(layout.contact) - center(layout.card)),
+        ).toBeLessThanOrEqual(1);
+      } else {
+        expect(layout.contact.top).toBeGreaterThan(layout.toggle.bottom);
       }
     });
   }

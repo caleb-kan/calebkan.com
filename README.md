@@ -42,15 +42,15 @@ manifest. Development mode updates automatically.
   the saved theme before styles load.
 - `src/styles.css` preserves the design and uses Tailwind utilities through
   `@apply`. Tailwind Preflight is omitted to retain existing browser defaults.
-- Geist is self-hosted under `public/fonts` with its license. Font Awesome
-  icons render as React SVGs with bundled CSS, without external icon fonts or
+- Text uses the system font stack, so the page loads no web fonts. Font
+  Awesome icons render as React SVGs with bundled CSS, without icon fonts or
   runtime style injection.
 - `api/*.ts` implement the upstream integrations. `worker/index.ts` routes
   requests and applies security headers and API CORS.
 - `worker/content-security-policy.ts` defines the page policies. The Worker
   sends production CSP in HTTP headers with a fresh script nonce for
   Cloudflare's injected detection script. HTML is private and not cached.
-  Scripts, styles, fonts, images, and APIs retain their own cache policies.
+  Scripts, styles, images, and APIs retain their own cache policies.
   Vite uses the same page policies with development-only meta tags and its
   development nonce to permit HMR.
 - `callback.html` uses `src/callback.ts` and `src/callback.css` for Spotify

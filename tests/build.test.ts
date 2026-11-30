@@ -22,12 +22,10 @@ test("only browser assets are published, with no source files or credentials", a
   for (const file of files) {
     assert.match(
       file,
-      /^dist\/client\/(?:index\.html|callback\.html|theme-boot\.js|favicon\/favicon\.png|fonts\/(?:geist\.woff2|OFL\.txt)|assets\/[\w-]+\.(?:js|css|png)|\.assetsignore)$/,
+      /^dist\/client\/(?:index\.html|callback\.html|theme-boot\.js|favicon\/favicon\.png|assets\/[\w-]+\.(?:js|css|png)|\.assetsignore)$/,
     );
   }
   assert.ok(files.includes("dist/client/favicon/favicon.png"));
-  assert.ok(files.includes("dist/client/fonts/geist.woff2"));
-  assert.ok(files.includes("dist/client/fonts/OFL.txt"));
   const config = JSON.parse(
     await readFile("dist/calebkan_com/wrangler.json", "utf8"),
   );

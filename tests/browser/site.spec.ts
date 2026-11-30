@@ -48,8 +48,6 @@ for (const theme of ["dark", "light"]) {
         "naturalWidth",
         1,
       );
-      // Wait for the self-hosted heading font before comparing theme geometry.
-      await page.evaluate(() => document.fonts.ready);
       const geometry = await page.evaluate(() => {
         const main = document
           .querySelector(".card-main")!
@@ -137,7 +135,9 @@ test("prerendered portfolio remains available without JavaScript", async ({
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto(baseURL!);
-  await expect(page.getByRole("heading", { name: "Caleb Kan" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Caleb Kan" }),
+  ).toBeAttached();
   await expect(
     page.getByRole("link", { name: "Email calebkan1106@gmail.com" }),
   ).toHaveAttribute("href", "mailto:calebkan1106@gmail.com");

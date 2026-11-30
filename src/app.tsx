@@ -9,20 +9,22 @@ export function App() {
   return (
     <>
       <main className="card-main" aria-labelledby="page-title">
-        <ThemeToggle />
         <div className="card-inner">
           <h1 id="page-title" tabIndex={-1}>
             Caleb Kan
           </h1>
-          <p className="contact-line">
-            <span className="contact-label">Email</span>{" "}
-            <a
-              href="mailto:calebkan1106@gmail.com"
-              aria-label="Email calebkan1106@gmail.com"
-            >
-              calebkan1106@gmail.com
-            </a>
-          </p>
+          <div className="contact-row">
+            <ThemeToggle />
+            <p className="contact-line">
+              <span className="contact-label">Email</span>{" "}
+              <a
+                href="mailto:calebkan1106@gmail.com"
+                aria-label="Email calebkan1106@gmail.com"
+              >
+                calebkan1106@gmail.com
+              </a>
+            </p>
+          </div>
           <nav className="social-links" aria-label="Social links">
             <a
               href="https://github.com/caleb-kan"

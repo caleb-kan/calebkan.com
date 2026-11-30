@@ -124,7 +124,7 @@ for (const path of ["/", "/callback.html?code=csp-test"]) {
       );
     } else {
       await expect(
-        page.getByRole("heading", { name: "Caleb Kan" }),
+        page.getByRole("link", { name: "Email calebkan1106@gmail.com" }),
       ).toBeVisible();
     }
   });

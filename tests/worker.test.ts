@@ -186,7 +186,7 @@ for (const [path, assetPath, policy] of [
   [
     "/?source=direct",
     "/index.html?source=direct",
-    "default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: https://*.scdn.co; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'",
+    "default-src 'self'; script-src 'self'; style-src 'self'; font-src 'none'; img-src 'self' data: https://*.scdn.co; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'",
   ],
   [
     "/callback.html?code=a%2Bb",
