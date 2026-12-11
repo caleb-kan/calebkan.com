@@ -16,7 +16,7 @@ for (const { width, font } of [
   { width: 320, font: "system-ui" },
   { width: 320, font: "Verdana" },
 ]) {
-  test(`email label shares the address baseline at ${width}px with ${font}`, async ({
+  test(`email address fits on one line beside its copy button at ${width}px with ${font}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 1000 });
@@ -26,22 +26,27 @@ for (const { width, font } of [
       document.body.style.fontFamily = family;
       await document.fonts.ready;
     }, font);
-    const baselines = await page
-      .locator(".contact-line > *")
-      .evaluateAll((elements) =>
-        elements.map((element) => {
-          // A zero-height inline box sits on the actual text baseline.
-          const marker = document.createElement("span");
-          marker.style.cssText =
-            "display: inline-block; width: 0; height: 0; vertical-align: baseline";
-          element.append(marker);
-          const baseline = marker.getBoundingClientRect().top;
-          marker.remove();
-          return baseline;
-        }),
+    const email = page.locator('a[href^="mailto:"]');
+    const lines = await email
+      .locator("span")
+      .evaluate(
+        (element) =>
+          element.getBoundingClientRect().height /
+          parseFloat(getComputedStyle(element).lineHeight),
       );
-    expect(baselines).toHaveLength(2);
-    expect(Math.abs(baselines[0] - baselines[1])).toBeLessThanOrEqual(1);
+    expect(lines).toBeCloseTo(1);
+    const address = await email.boundingBox();
+    const copy = await page
+      .getByRole("button", { name: "Copy email address" })
+      .boundingBox();
+    if (!address || !copy) throw new Error("Missing contact controls");
+    expect(copy.width).toBeGreaterThanOrEqual(44);
+    expect(copy.height).toBeGreaterThanOrEqual(44);
+    expect(copy.x).toBeGreaterThanOrEqual(address.x + address.width);
+    expect(copy.y + copy.height / 2).toBeCloseTo(
+      address.y + address.height / 2,
+      0,
+    );
   });
 }
 
@@ -80,12 +85,16 @@ for (const { width, textSize } of [
         );
       }, textSize);
       await expect(page.locator("#spotify-card")).toBeHidden();
-      await expect(page.locator("#github-calendar svg")).toHaveCount(0);
+      await expect(
+        page.locator('#github-calendar svg[role="img"]'),
+      ).toHaveCount(0);
       const loadingGeometry = await calendarGeometry(page);
       expect(loadingGeometry).toHaveLength(2);
 
       releaseCalendar();
-      await expect(page.locator("#github-calendar svg")).toBeVisible();
+      await expect(
+        page.locator('#github-calendar svg[role="img"]'),
+      ).toBeVisible();
       expect(await calendarGeometry(page)).toEqual(loadingGeometry);
     } finally {
       releaseCalendar();
@@ -223,7 +232,9 @@ for (const width of [320, 375, 640, 768, 1280]) {
       await page.emulateMedia({ reducedMotion: "reduce" });
       await mockServices(page, true);
       await page.goto("/");
-      await expect(page.locator("#github-calendar svg")).toBeVisible();
+      await expect(
+        page.locator('#github-calendar svg[role="img"]'),
+      ).toBeVisible();
       await expect(page.locator("#spotify-card")).toBeVisible();
       await page.evaluate(async (size) => {
         document.documentElement.style.fontSize = size;
@@ -250,7 +261,7 @@ for (const width of [320, 375, 640, 768, 1280]) {
           contentRight: activity.getBoundingClientRect().right,
           content: Array.from(
             card.querySelectorAll(
-              '.contact-label, a[href^="mailto:"], .social-links, .social-links a',
+              '.copy-email, a[href^="mailto:"], .social-links, .social-links a',
             ),
             (element) => ({
               name: element.getAttribute("aria-label") || element.className,

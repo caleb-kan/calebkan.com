@@ -353,7 +353,7 @@ test("React calendar preserves the reserved wrapper, SVG geometry, tooltips, and
   const placeholder = renderToStaticMarkup(createElement(GithubCalendar));
   assert.equal(
     placeholder,
-    '<div id="github-calendar" aria-live="polite">Loading contributions...</div>',
+    '<div id="github-calendar" aria-live="polite"><div class="calendar-plot">Loading contributions...</div></div>',
   );
   const cells = buildCalendarCells(
     { contributions: [{ date: "2026-09-19", count: 1 }] },
@@ -364,9 +364,9 @@ test("React calendar preserves the reserved wrapper, SVG geometry, tooltips, and
   assert.equal(cells.at(-1)?.count, 1);
   assert.equal(cells.at(-1)?.x, 728);
   assert.equal(cells.at(-1)?.y, 84);
-  for (const [isDark, zeroColor, stroke] of [
-    [true, "#161b22", "rgba(255, 255, 255, 0.4)"],
-    [false, "#ebedf0", "rgba(0, 0, 0, 0.4)"],
+  for (const [isDark, zeroColor, activeColor] of [
+    [true, "#282f40", "#4265a5"],
+    [false, "#dce6ec", "#86c7c9"],
   ] as const) {
     const html = renderToStaticMarkup(
       createElement(CalendarGraphic, { cells, isDark }),
@@ -383,7 +383,9 @@ test("React calendar preserves the reserved wrapper, SVG geometry, tooltips, and
       html.includes('<title id="gh-cal-title">GitHub contribution calendar'),
     );
     assert.ok(html.includes('width="11" height="11" x="0" y="0" rx="2"'));
-    assert.ok(html.includes(`fill:${zeroColor};stroke:${stroke}`));
+    assert.ok(html.includes(`data-level="0" fill="${zeroColor}"`));
+    assert.ok(html.includes(`data-level="1" fill="${activeColor}"`));
+    assert.doesNotMatch(html, /style=|stroke=/);
     assert.ok(html.includes("<title>1 contribution on 2026-09-19</title>"));
   }
 });

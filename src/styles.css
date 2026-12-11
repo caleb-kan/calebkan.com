@@ -16,90 +16,42 @@
 }
 
 :root {
-  /* Background animated gradient */
-  --gradient-angle: -45deg;
-  --gradient-color-1: #ef7b45;
-  --gradient-color-2: #efb65d;
-  --gradient-color-3: #e8616b;
-  --gradient-color-4: #d55b92;
-  --gradient-color-5: #9e7abf;
+  --page-color: #eaf1f6;
+  --background-color: rgba(253, 254, 255, 0.9);
+  --surface-solid: #fbfdff;
+  --text-color: #172536;
+  --text-secondary: #536679;
+  --link-color: #155e75;
+  --border-color: rgba(31, 64, 85, 0.14);
+  --divider-color: rgba(31, 64, 85, 0.13);
+  --surface-highlight: rgba(255, 255, 255, 0.7);
+  --social-background: rgba(43, 80, 104, 0.045);
+  --social-border: rgba(43, 80, 104, 0.16);
+  --social-hover-background: rgba(43, 110, 131, 0.1);
+  --shadow-ambient: 0 24px 60px -22px #27446538, 0 4px 14px -6px #27446510;
 
-  /* Card surface defaults (light) */
-  --background-color: rgba(255, 255, 255, 0.8);
-  --surface-solid: #faf6f7;
-  --text-color: #27222a;
-  --text-secondary: #5a4c56;
-  --border-color: rgba(255, 255, 255, 0.42);
-  --divider-color: rgba(66, 38, 52, 0.12);
-  --surface-highlight: rgba(255, 255, 255, 0.56);
-  --social-background: rgba(255, 255, 255, 0.32);
-  --social-border: rgba(66, 38, 52, 0.14);
-  --social-hover-background: rgba(255, 255, 255, 0.68);
-  --shadow-ambient:
-    0 24px 64px -20px rgba(78, 29, 51, 0.26),
-    0 4px 16px -8px rgba(78, 29, 51, 0.12);
-
-  /* Surface & component tokens */
   --radius-card: 24px;
   --blur-strength: 16px;
-  --card-max-width: 760px;
-  --card-inner-width: 100%;
+  --saturate-strength: 130%;
+  --card-max-width: 722px;
   --gradient-bg-size: 400%;
-  --gradient-bg-size-static: 100%;
   --touch-target-size: 44px;
   --album-art-size: 160px;
-  --radius-album-art: 12px;
-  /* Match the 743 x 99 SVG viewBox in src/lib/github-calendar.ts. Reserve its space
-     before the request completes so the centered card never jumps. */
+  --radius-album-art: 14px;
+  /* Reserve the SVG viewBox from src/lib/github-calendar.ts before data arrives. */
   --calendar-aspect-ratio: 743 / 99;
 
-  /* Links */
-  /* Maintain text contrast over every phase of the translucent gradient. */
-  --link-color: #00458a;
-  --link-hover-mix: 70%;
-
-  /* Toggle */
-  --toggle-width: 58px;
-  --toggle-height: 32px;
-  --toggle-gap: 6px;
-  --toggle-thumb-size: 26px;
-  --toggle-thumb-offset: 3px;
-  --toggle-travel: calc(
-    var(--toggle-width) - var(--toggle-thumb-size) - 2 *
-      var(--toggle-thumb-offset)
-  );
-  --toggle-sun-color: #f6c453;
-  /* Dark blue-gray for inactive moon icon */
-  --toggle-moon-color: #2e3440;
-  --toggle-bg: rgba(0, 0, 0, 0.06);
-  --toggle-thumb-bg: #ffffff;
-  --shadow-toggle:
-    0 0 0 1px rgba(0, 0, 0, 0.06) inset, 0 2px 10px rgba(0, 0, 0, 0.12);
-
-  --toggle-icon-size: 16px;
-  --toggle-padding-h: 8px;
-  --shadow-toggle-thumb:
-    0 2px 8px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(0, 0, 0, 0.05) inset;
-
-  /* Shared opacities */
   --opacity-muted: 0.7;
-  --toggle-inactive-opacity: 0.35;
-
-  /* Font weights */
   --font-weight-semibold: 600;
-
-  /* Focus ring */
   --focus-ring-width: 2px;
-  --focus-ring-offset: 2px;
-  --focus-ring-radius: 2px;
+  --focus-ring-offset: 3px;
+  --focus-ring-radius: 4px;
 
-  /* Brand colors */
-  --spotify-green: #1db954;
-  --progress-fill-color: #15803d;
-  --shadow-album-art: 0 8px 24px rgba(0, 0, 0, 0.3);
-  --progress-track-bg: rgba(0, 0, 0, 0.1);
-  --progress-track-height: 4px;
-  --saturate-strength: 180%;
+  --spotify-green: #137944;
+  --progress-fill-color: var(--spotify-green);
+  --shadow-album-art: 0 5px 18px #18283b22;
+  --progress-track-bg: rgba(25, 47, 76, 0.12);
+  --progress-track-height: 3px;
 
   /* Spotify typography */
   --spotify-font-size-label: 0.8125rem;
@@ -119,40 +71,36 @@
   --transition-theme: var(--transition-theme-duration) ease;
   --transition-hover-duration: 0.2s;
   --transition-hover: var(--transition-hover-duration) ease;
-  --transition-thumb-easing: cubic-bezier(0.4, 0, 0.2, 1);
-
   /* Spotify progress bar: must equal POLL_INTERVAL_ACTIVE in src/lib/spotify.ts so the bar animates smoothly between polls */
   --spotify-progress-duration: 1s;
 
-  /* Social links */
-  --social-links-gap: 12px;
-  --social-icon-size: 20px;
-
-  /* Z-index scale */
-  --z-cards: 2;
-
-  /* Misc component tokens */
   --radius-pill: 999px;
   --border-width: 1px;
-
-  /* Layout spacing */
-  --body-padding-v: 48px;
+  --body-padding-v: 32px;
   --body-padding-h: 16px;
-  --cards-gap: 24px;
-  --card-inner-gap: 22px;
-}
-
-/* Ensure built-in UI (forms, scrollbars) matches theme */
-html:not(.dark) {
+  --cards-gap: 16px;
+  --card-inset: 38px;
   color-scheme: light;
 }
 
 html.dark {
   color-scheme: dark;
-  --toggle-bg: rgba(255, 255, 255, 0.08);
-  --toggle-thumb-bg: #0b0b0b;
-  --shadow-toggle:
-    0 2px 10px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.06) inset;
+  --page-color: #090d17;
+  --background-color: rgba(17, 22, 34, 0.91);
+  --surface-solid: #111622;
+  --text-color: #f4f6ff;
+  --text-secondary: #abb6ca;
+  --link-color: #98d2ff;
+  --border-color: rgba(194, 212, 255, 0.15);
+  --divider-color: rgba(194, 212, 255, 0.12);
+  --surface-highlight: rgba(194, 212, 255, 0.06);
+  --social-background: rgba(190, 212, 255, 0.055);
+  --social-border: rgba(190, 212, 255, 0.15);
+  --social-hover-background: rgba(190, 212, 255, 0.12);
+  --shadow-ambient: 0 26px 76px -24px #01030dcc, 0 5px 20px -10px #01030d66;
+  --shadow-album-art: 0 6px 20px #02051466;
+  --progress-track-bg: rgba(194, 212, 255, 0.14);
+  --spotify-green: #50d994;
 }
 
 html {
@@ -163,16 +111,15 @@ body {
   min-height: 100%;
   margin: 0;
   line-height: var(--body-line-height);
-  background: linear-gradient(
-    var(--gradient-angle),
-    var(--gradient-color-1),
-    var(--gradient-color-2),
-    var(--gradient-color-3),
-    var(--gradient-color-4),
-    var(--gradient-color-5)
-  );
-  background-size: var(--gradient-bg-size) var(--gradient-bg-size);
+  background-color: var(--page-color);
+  background-image:
+    radial-gradient(ellipse at 50% 35%, #788def26, transparent 70%),
+    linear-gradient(118deg, #4496ca1a, transparent 35%, #876aca0a, #4496ca1a);
+  background-size:
+    100% 100%,
+    var(--gradient-bg-size) var(--gradient-bg-size);
   animation: gradient var(--gradient-animation-duration) ease infinite;
+  transition: background-color var(--transition-theme);
   font-family:
     system-ui,
     -apple-system,
@@ -197,126 +144,95 @@ body {
   @apply sr-only;
 }
 
-/* Links */
-.card-main a,
-.card-spotify a {
-  color: var(--link-color);
-  text-decoration: none;
-  transition: color var(--transition-hover);
-}
-/* Mix toward text color for a fully opaque "dimmed" hover. Avoids the
-   subpixel-antialiasing shift that any transparency (opacity OR color alpha)
-   causes on macOS by keeping the rendered color fully opaque.
-   70% keeps the link color dominant; 30% text color reduces contrast. */
-.card-main a:hover,
-.card-spotify a:hover {
-  color: color-mix(
-    in srgb,
-    var(--link-color) var(--link-hover-mix),
-    var(--text-color)
-  );
-}
-.card-main a:focus-visible,
-.card-spotify a:focus-visible {
-  outline: var(--focus-ring-width) solid var(--link-color);
-  outline-offset: var(--focus-ring-offset);
-  border-radius: var(--focus-ring-radius);
-}
-
 @keyframes gradient {
   0%,
   100% {
-    background-position: 0% 50%;
+    background-position:
+      center,
+      0% 50%;
   }
   50% {
-    background-position: 100% 50%;
+    background-position:
+      center,
+      100% 50%;
   }
 }
 
-/*
- * Theme toggle
- */
-.theme-toggle {
-  /* Anchors the thumb and the enlarged pointer target. */
-  position: relative;
-  width: var(--toggle-width);
-  height: var(--toggle-height);
-  border: 0;
-  border-radius: var(--radius-pill);
-  padding: 0 var(--toggle-padding-h);
-  display: inline-flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--toggle-gap);
-  cursor: pointer;
-  background: var(--toggle-bg);
-  box-shadow: var(--shadow-toggle);
-  transition:
-    background-color var(--transition-theme),
-    box-shadow var(--transition-theme);
+.card-main a,
+.card-spotify a {
+  color: var(--text-color);
+  text-decoration: none;
+  transition: color var(--transition-hover);
 }
 
-.theme-toggle:focus-visible {
+.card-main :is(a, button):focus-visible,
+.card-spotify :is(a, button):focus-visible {
   outline: var(--focus-ring-width) solid var(--link-color);
   outline-offset: var(--focus-ring-offset);
 }
 
-/* Enlarge the pointer target without changing the familiar switch's silhouette. */
-.theme-toggle::before {
-  content: "";
-  position: absolute;
-  inset: -6px 0;
-}
-
-.theme-toggle:active {
-  filter: brightness(0.92);
-}
-
-.theme-toggle .icon {
-  pointer-events: none;
-  font-size: var(--toggle-icon-size);
-  line-height: 1;
-  transition: opacity var(--transition-theme);
-}
-
-.theme-toggle .sun {
-  color: var(--toggle-sun-color);
-  opacity: var(--toggle-inactive-opacity);
-}
-.theme-toggle .moon {
-  color: var(--toggle-moon-color);
-  opacity: 1;
-}
-
-.theme-toggle .thumb {
-  position: absolute;
-  top: var(--toggle-thumb-offset);
-  left: var(--toggle-thumb-offset);
-  width: var(--toggle-thumb-size);
-  height: var(--toggle-thumb-size);
+.theme-toggle,
+.copy-email {
+  display: grid;
+  place-items: center;
+  width: var(--touch-target-size);
+  height: var(--touch-target-size);
+  flex: none;
+  cursor: pointer;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 0;
+  padding: 0;
   border-radius: 50%;
-  background: var(--toggle-thumb-bg);
-  box-shadow: var(--shadow-toggle-thumb);
   transition:
-    transform var(--transition-theme-duration) var(--transition-thumb-easing),
-    background-color var(--transition-theme);
+    background-color var(--transition-hover),
+    color var(--transition-hover),
+    transform var(--transition-hover);
 }
 
-html.dark .theme-toggle .thumb {
-  transform: translateX(var(--toggle-travel));
+.theme-toggle {
+  border: var(--border-width) solid var(--social-border);
+  background-color: var(--social-background);
 }
 
-html.dark .theme-toggle .sun {
-  opacity: 1;
+html.dark .theme-toggle .moon,
+html:not(.dark) .theme-toggle .sun {
+  display: none;
 }
-html.dark .theme-toggle .moon {
-  opacity: var(--toggle-inactive-opacity);
+
+.theme-toggle:hover,
+.copy-email:hover {
+  background-color: var(--social-hover-background);
+  color: var(--text-color);
+}
+
+.theme-toggle:active,
+.copy-email:active {
+  transform: scale(0.94);
+}
+
+.copy-feedback {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  right: 0;
+  border-radius: 8px;
+  background: var(--text-color);
+  color: var(--surface-solid);
+  font:
+    500 0.8125rem/1.35 system-ui,
+    sans-serif;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.copy-feedback:not(:empty) {
+  padding: 6px 10px;
 }
 
 /*
  * GitHub contribution calendar
  */
-#github-calendar {
+.calendar-plot {
   margin: 0;
   width: 100%;
   min-width: 0;
@@ -329,7 +245,7 @@ html.dark .theme-toggle .moon {
   text-wrap: balance;
 }
 
-#github-calendar svg {
+.calendar-plot svg {
   display: block;
   width: 100%;
   max-width: 100%;
@@ -346,8 +262,6 @@ html.dark .theme-toggle .moon {
   align-items: center;
   justify-content: center;
   gap: var(--cards-gap);
-  z-index: var(--z-cards);
-  position: relative;
   width: 100%;
 }
 
@@ -358,7 +272,8 @@ html.dark .theme-toggle .moon {
 .card-spotify {
   color: var(--text-color);
   border-radius: var(--radius-card);
-  padding: var(--card-padding);
+  width: 100%;
+  max-width: var(--card-max-width);
   border: var(--border-width) solid var(--border-color);
   box-shadow: var(--shadow-ambient);
   position: relative;
@@ -390,176 +305,191 @@ html.dark .theme-toggle .moon {
 }
 
 .card-main {
-  width: 100%;
-  max-width: var(--card-max-width);
-  @apply flex justify-center items-center;
-  --card-padding: 40px 44px;
+  padding: 0 var(--card-inset) 28px;
 }
 
 .card-spotify {
-  width: 100%;
-  max-width: var(--card-max-width);
+  padding: 24px var(--card-inset);
+  container-type: inline-size;
   display: grid;
   grid-template-columns: var(--album-art-size) minmax(0, 1fr);
-  column-gap: 24px;
+  gap: 24px;
   align-items: center;
   text-align: left;
   min-width: 0;
-  --card-padding: 28px 32px;
-  --progress-track-height: 3px;
 }
 
-/*
- * Card content wrapper. The calendar shares the full content width.
- */
-.card-inner {
-  width: var(--card-inner-width);
-  @apply flex flex-col;
-  gap: var(--card-inner-gap);
-  min-width: 0;
-}
-
-.card-main p {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-/* The toggle shares the contact row. Equal side columns keep the email
-   centered on the card. */
+/* Equal side columns center the contact group independently of the switch. */
 .contact-row {
   display: grid;
-  grid-template-columns: var(--toggle-width) minmax(0, 1fr) var(--toggle-width);
+  grid-template-columns: var(--touch-target-size) minmax(0, 1fr) var(
+      --touch-target-size
+    );
+  gap: 26px 12px;
   align-items: center;
-  gap: var(--card-inner-gap);
+}
+
+.contact-row::before,
+.contact-row::after {
+  content: "";
+  grid-area: 1 / 1 / 2 / -1;
+  margin-inline: calc(-1 * var(--card-inset));
+  height: clamp(124px, 28vw, 204px);
+  border-radius: calc(var(--radius-card) - var(--border-width))
+    calc(var(--radius-card) - var(--border-width)) 0 0;
+  background: center / cover no-repeat;
+  image-rendering: pixelated;
+  transition: opacity var(--transition-theme);
+  pointer-events: none;
+}
+
+.contact-row::before {
+  background-image: url("./assets/lake-day.png");
+}
+
+.contact-row::after {
+  background-image: url("./assets/lake-night.png");
+  opacity: 0;
+}
+
+.dark .contact-row::before {
+  opacity: 0;
+}
+
+.dark .contact-row::after {
+  opacity: 1;
 }
 
 .contact-row .theme-toggle {
-  grid-area: 1 / 3;
-}
-
-.contact-row .contact-line {
-  grid-area: 1 / 2;
+  grid-area: 2 / 3;
 }
 
 .contact-line {
-  @apply flex flex-wrap justify-center;
-  align-items: baseline;
-  gap: 4px 10px;
-}
-
-.contact-label {
-  color: var(--text-secondary);
-  font-size: 0.75rem;
-  font-weight: 500;
+  position: relative;
+  margin: 0;
+  grid-area: 2 / 2;
+  width: fit-content;
+  max-width: 100%;
+  justify-self: center;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 2px;
 }
 
 .contact-line a {
-  text-decoration: underline;
-  text-decoration-color: transparent;
-  text-underline-offset: 4px;
-  transition:
-    color var(--transition-hover),
-    text-decoration-color var(--transition-hover);
+  display: grid;
+  align-items: center;
+  min-height: var(--touch-target-size);
+  overflow-wrap: anywhere;
+  font-size: 1.5rem;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+  border-radius: var(--focus-ring-radius);
 }
 
 .contact-line a:hover {
-  text-decoration-color: currentColor;
+  color: var(--link-color);
 }
 
-.activity {
-  margin-top: 10px;
-  padding-top: 24px;
-  border-top: var(--border-width) solid var(--divider-color);
-}
-
-.activity-header {
-  @apply flex flex-wrap items-center justify-between;
-  gap: 4px 12px;
-  margin-bottom: 16px;
-  color: var(--text-secondary);
-  font-size: 0.75rem;
-}
-
-.activity-header h2 {
-  margin: 0;
-  font-size: 0.8125rem;
-  font-weight: 500;
-}
-
-/*
- * Social links
- */
 .social-links {
   @apply flex flex-wrap items-center justify-center;
-  gap: var(--social-links-gap);
-  margin: 0;
+  gap: 12px;
+  margin-block: 16px 28px;
 }
 
 .social-links a {
   @apply inline-flex items-center justify-center;
   min-height: var(--touch-target-size);
-  padding: 0 16px;
+  min-width: 152px;
+  max-width: 100%;
+  padding: 8px 18px;
   gap: 10px;
   border: var(--border-width) solid var(--social-border);
-  border-radius: var(--radius-album-art);
+  border-radius: 12px;
   background: var(--social-background);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   font-weight: 500;
-  color: var(--text-color);
+  letter-spacing: -0.015em;
   transition:
-    transform var(--transition-hover),
     background-color var(--transition-hover),
     border-color var(--transition-hover),
-    color var(--transition-theme);
+    transform var(--transition-hover);
 }
 
 .social-links .social-icon {
-  font-size: var(--social-icon-size);
+  font-size: 19px;
 }
 
 .social-links .social-arrow {
   color: var(--text-secondary);
-  font-size: 10px;
   margin-left: 6px;
+  transition: transform var(--transition-hover);
 }
 
-.social-links a:hover,
-.social-links a:focus-visible {
-  transform: translateY(-2px);
-  color: var(--text-color);
+.social-links a:is(:hover, :focus-visible) {
   background: var(--social-hover-background);
   border-color: var(--text-secondary);
 }
 
+.social-links a:hover .social-arrow {
+  transform: translate(2px, -2px);
+}
+
 .social-links a:active {
-  transform: translateY(0);
+  transform: scale(0.98);
 }
 
-.social-links a:focus-visible {
-  outline: var(--focus-ring-width) solid var(--link-color);
-  outline-offset: var(--focus-ring-offset);
-  border-radius: var(--radius-album-art);
+.activity {
+  container-type: inline-size;
+  padding-top: 22px;
+  border-top: var(--border-width) solid var(--divider-color);
 }
 
-html.dark .card-main,
-html.dark .card-spotify {
-  --background-color: rgba(24, 22, 27, 0.8);
-  --surface-solid: #242028;
-  --text-color: #f5f0f3;
-  --text-secondary: #d5c5d0;
-  --border-color: rgba(255, 255, 255, 0.16);
-  --divider-color: rgba(255, 255, 255, 0.12);
-  --surface-highlight: rgba(255, 255, 255, 0.1);
-  --social-background: rgba(255, 255, 255, 0.035);
-  --social-border: rgba(255, 255, 255, 0.16);
-  --social-hover-background: rgba(255, 255, 255, 0.09);
-  --link-color: #8ec8ff;
-  --shadow-ambient:
-    0 24px 64px -20px rgba(51, 20, 38, 0.5),
-    0 4px 16px -8px rgba(51, 20, 38, 0.24);
-  --shadow-album-art: 0 8px 24px rgba(0, 0, 0, 0.5);
-  --progress-track-bg: rgba(255, 255, 255, 0.1);
-  --progress-fill-color: var(--spotify-green);
+.activity-header,
+.calendar-caption {
+  @apply flex flex-wrap items-center justify-between;
+  gap: 4px 12px;
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+}
+
+.activity-header {
+  margin-bottom: 14px;
+}
+
+.activity-header h2 {
+  color: var(--text-color);
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.015em;
+}
+
+/* Reserve the caption row before the calendar arrives. */
+#github-calendar {
+  display: grid;
+  grid-template-rows: auto minmax(1.5em, auto);
+  gap: 12px;
+  font-size: 0.75rem;
+}
+
+.calendar-caption {
+  font-size: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.calendar-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+@container (max-width: 17rem) {
+  .calendar-key {
+    display: none;
+  }
 }
 
 /*
@@ -605,6 +535,18 @@ html.dark .card-spotify {
   box-shadow: var(--shadow-album-art);
 }
 
+@container (max-width: 15rem) {
+  .spotify-album-art {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
+
+  .spotify-details {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
 .spotify-info {
   width: 100%;
   min-width: 0;
@@ -626,7 +568,7 @@ html.dark .card-spotify {
 }
 
 .card-spotify .spotify-title {
-  color: var(--text-color);
+  border-radius: var(--focus-ring-radius);
 }
 
 .card-spotify .spotify-title:hover {
@@ -698,11 +640,6 @@ html.dark .card-spotify {
   border-color: var(--text-secondary);
 }
 
-.spotify-text-toggle:focus-visible {
-  outline: var(--focus-ring-width) solid var(--link-color);
-  outline-offset: var(--focus-ring-offset);
-}
-
 .spotify-text-toggle .svg-inline--fa {
   font-size: 10px;
   flex-shrink: 0;
@@ -749,8 +686,9 @@ html.dark .card-spotify {
 
 /* Responsive: full-width content on smaller screens */
 @media (max-width: 768px) {
-  .card-main {
-    --card-padding: 32px;
+  .card-main,
+  .card-spotify {
+    --card-inset: 30px;
   }
 }
 
@@ -784,8 +722,7 @@ html.dark .card-spotify {
   }
 
   body {
-    background-size: var(--gradient-bg-size-static)
-      var(--gradient-bg-size-static);
+    animation: none;
   }
 
   .marquee > .marquee-inner {
@@ -806,38 +743,55 @@ html.dark .card-spotify {
 
   .card-main,
   .card-spotify {
-    --card-inner-gap: 20px;
+    --radius-card: 20px;
+    --card-inset: 18px;
   }
 
   .card-main {
-    --card-padding: 20px 20px 28px;
+    padding-bottom: 21px;
   }
 
-  /* Narrow cards lack room beside the email, so the toggle sits above it. */
   .contact-row {
     grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 17px;
   }
 
   .contact-row .theme-toggle {
     grid-area: 1 / 2;
+    align-self: start;
+    margin-top: var(--card-inset);
+    z-index: 1;
+    color: white;
+    background: #0b172b99;
+    border-color: #ffffff38;
+  }
+
+  .contact-row .theme-toggle:hover {
+    background: #0b172be6;
+  }
+
+  .card-main .theme-toggle:focus-visible {
+    outline-color: white;
+    box-shadow: 0 0 0 6px #0b172b;
   }
 
   .contact-row .contact-line {
     grid-area: 2 / 1 / auto / -1;
   }
 
-  .contact-line {
-    column-gap: 8px;
+  .contact-line a {
+    font-size: clamp(1rem, 0.5rem + 2.8vw, 1.375rem);
   }
 
-  .card-spotify {
-    --card-padding: 24px 20px;
-    --album-art-size: 120px;
-    column-gap: 20px;
+  .social-links {
+    gap: 10px;
+    margin-block: 12px 22px;
   }
 
   .social-links a {
-    padding-inline: 12px;
+    min-width: min(140px, (100% - 10px) / 2);
+    font-size: 0.875rem;
+    padding-inline: 10px;
     gap: 8px;
   }
 
@@ -846,20 +800,37 @@ html.dark .card-spotify {
   }
 
   .activity {
-    margin-top: 4px;
-    padding-top: 20px;
+    padding-top: 18px;
   }
 
   .activity-header {
-    margin-bottom: 12px;
+    margin-bottom: 10px;
   }
 
-  .spotify-album-art {
+  #github-calendar {
+    gap: 9px;
+  }
+
+  .card-spotify {
     --album-art-size: 120px;
+    padding-block: 20px;
+    column-gap: 16px;
   }
 
   .spotify-text-toggle {
     gap: 4px;
     padding-inline: 4px;
+  }
+}
+
+@media (max-width: 22rem) {
+  .contact-line a {
+    font-size: 1rem;
+  }
+  .social-links .social-arrow {
+    display: none;
+  }
+  .social-links a {
+    flex: 1 1 auto;
   }
 }

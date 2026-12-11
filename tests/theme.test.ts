@@ -57,7 +57,7 @@ for (const [saved, dark] of preferences) {
     );
     assert.equal(
       page.meta.get('meta[name="theme-color"]'),
-      dark ? "#0b0b0b" : "#ffffff",
+      dark ? "#090d17" : "#eaf1f6",
     );
   });
 }
@@ -65,5 +65,5 @@ for (const [saved, dark] of preferences) {
 test("blocked storage defaults to dark without breaking boot", () => {
   const page = loadTheme(null, true);
   assert.equal(page.classes.has("dark"), true);
-  assert.equal(page.meta.get('meta[name="theme-color"]'), "#0b0b0b");
+  assert.equal(page.meta.get('meta[name="theme-color"]'), "#090d17");
 });

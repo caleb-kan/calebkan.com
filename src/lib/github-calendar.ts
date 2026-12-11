@@ -4,9 +4,8 @@ export const CALENDAR_POLL_INTERVAL = 60000;
 const FETCH_TIMEOUT_MS = 5000;
 export const CELL_SIZE = 11;
 const CELL_GAP = 3;
-const STROKE_PADDING = 2;
+const CELL_PADDING = 2;
 export const CELL_CORNER_RADIUS = 2;
-export const STROKE_WIDTH = 1;
 const ISO_DATE_LENGTH = 10;
 const DAYS_PER_WEEK = 7;
 const WEEKS_BACK = 52;
@@ -20,29 +19,25 @@ const END_OF_DAY_M = 59;
 const END_OF_DAY_S = 59;
 const END_OF_DAY_MS = 999;
 const CONTRIBUTION_COLORS_DARK = [
-  "#161b22",
-  "#0e4429",
-  "#006d32",
-  "#26a641",
-  "#39d353",
+  "#282f40",
+  "#4265a5",
+  "#548fe1",
+  "#77bcf9",
+  "#a3ebff",
 ] as const;
 const CONTRIBUTION_COLORS_LIGHT = [
-  "#ebedf0",
-  "#9be9a8",
-  "#40c463",
-  "#30a14e",
-  "#216e39",
+  "#dce6ec",
+  "#86c7c9",
+  "#4faaa9",
+  "#257e82",
+  "#135462",
 ] as const;
-const STROKE_OPACITY = 0.4;
-const STROKE_COLOR_DARK = `rgba(255, 255, 255, ${STROKE_OPACITY})`;
-const STROKE_COLOR_LIGHT = `rgba(0, 0, 0, ${STROKE_OPACITY})`;
 
 // Keep the CSS --calendar-aspect-ratio in sync with these dimensions.
-const SVG_WIDTH =
-  WEEKS * (CELL_SIZE + CELL_GAP) - CELL_GAP + 2 * STROKE_PADDING;
+const SVG_WIDTH = WEEKS * (CELL_SIZE + CELL_GAP) - CELL_GAP + 2 * CELL_PADDING;
 const SVG_HEIGHT =
-  DAYS_PER_WEEK * (CELL_SIZE + CELL_GAP) - CELL_GAP + 2 * STROKE_PADDING;
-export const CALENDAR_VIEW_BOX = `${-STROKE_PADDING} ${-STROKE_PADDING} ${SVG_WIDTH} ${SVG_HEIGHT}`;
+  DAYS_PER_WEEK * (CELL_SIZE + CELL_GAP) - CELL_GAP + 2 * CELL_PADDING;
+export const CALENDAR_VIEW_BOX = `${-CELL_PADDING} ${-CELL_PADDING} ${SVG_WIDTH} ${SVG_HEIGHT}`;
 
 export interface Contribution {
   date: string;
@@ -97,10 +92,7 @@ export function getContributionLevel(
 }
 
 export function getCalendarColors(isDark: boolean) {
-  return {
-    colors: isDark ? CONTRIBUTION_COLORS_DARK : CONTRIBUTION_COLORS_LIGHT,
-    stroke: isDark ? STROKE_COLOR_DARK : STROKE_COLOR_LIGHT,
-  };
+  return isDark ? CONTRIBUTION_COLORS_DARK : CONTRIBUTION_COLORS_LIGHT;
 }
 
 function formatDate(date: Date): string {

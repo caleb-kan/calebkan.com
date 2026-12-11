@@ -26,7 +26,7 @@ test("calendar timeout replaces loading text and recovers without shifting the c
     route.fulfill({ json: contributions }),
   );
   await page.clock.runFor(55_000);
-  await expect(page.locator("#github-calendar svg")).toBeVisible();
+  await expect(page.locator('#github-calendar svg[role="img"]')).toBeVisible();
   expect(await page.locator(".card-main").boundingBox()).toEqual(
     failedGeometry,
   );
@@ -51,6 +51,18 @@ test("calendar exposes a contribution summary from the displayed data", async ({
     name: "GitHub contribution calendar",
   });
   await expect(calendar).toBeVisible();
+  await expect(
+    page.getByText("4 contributions", { exact: true }),
+  ).toBeVisible();
+  const swatches = page.locator(".calendar-key rect");
+  await expect(swatches).toHaveCount(5);
+  await expect(swatches.first()).toHaveAttribute("fill", "#282f40");
+  await page.getByRole("button", { name: "Dark mode" }).click();
+  await expect(swatches.first()).toHaveAttribute("fill", "#dce6ec");
+  await expect(calendar.locator('[data-level="0"]').first()).toHaveAttribute(
+    "fill",
+    "#dce6ec",
+  );
   await expect(calendar).toHaveAccessibleDescription(
     /^4 contributions across 2 active days, from .* to 2026-09-22\.$/,
   );

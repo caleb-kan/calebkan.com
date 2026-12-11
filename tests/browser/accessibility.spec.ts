@@ -6,7 +6,11 @@ const MINIMUM_GRAPHIC_CONTRAST = 3;
 const GRADIENT_SAMPLE_TIMES = [0, 5000, 10000, 15000];
 const TEXT_TARGETS = [
   { name: "Email link", selector: 'a[href^="mailto:"]' },
-  { name: "Contact label", selector: ".contact-label" },
+  { name: "Copy icon", selector: ".copy-email" },
+  {
+    name: "Contribution count",
+    selector: ".calendar-caption > span:first-child",
+  },
   {
     name: "GitHub link",
     selector: '.social-links a[aria-label="GitHub"] span',
@@ -85,6 +89,7 @@ for (const theme of ["light", "dark"]) {
       await mockServices(page, true);
       await page.goto("/");
       await expect(page.locator("#spotify-card")).toBeVisible();
+      await expect(page.locator(".calendar-caption")).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
 
       for (const time of GRADIENT_SAMPLE_TIMES) {

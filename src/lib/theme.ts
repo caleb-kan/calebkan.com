@@ -1,6 +1,6 @@
 export const STORAGE_KEY = "card-theme";
-export const DARK_COLOR = "#0b0b0b";
-export const LIGHT_COLOR = "#ffffff";
+export const DARK_COLOR = "#090d17";
+export const LIGHT_COLOR = "#eaf1f6";
 
 export function applyTheme(isDark: boolean): void {
   document.documentElement.classList.toggle("dark", isDark);

@@ -35,15 +35,15 @@ for (const theme of ["dark", "light"]) {
       );
       await mockServices(page, true);
       await page.goto("/");
-      await expect(page.locator("#github-calendar svg")).toBeVisible();
+      const calendar = page.getByRole("img", {
+        name: "GitHub contribution calendar",
+      });
+      await expect(calendar).toBeVisible();
       await expect(page.locator("#spotify-card")).toBeVisible();
       await expect(
         page.getByRole("button", { name: "Dark mode" }),
       ).toHaveAttribute("aria-pressed", String(theme === "dark"));
-      await expect(page.locator("#github-calendar svg")).toHaveAttribute(
-        "viewBox",
-        "-2 -2 743 99",
-      );
+      await expect(calendar).toHaveAttribute("viewBox", "-2 -2 743 99");
       await expect(page.locator("#spotify-album-art")).toHaveJSProperty(
         "naturalWidth",
         1,
@@ -105,6 +105,37 @@ for (const theme of ["dark", "light"]) {
     });
   }
 }
+
+test("the landscape follows both theme switches without motion when requested", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await mockServices(page);
+  const images: string[] = [];
+  page.on("response", (response) => {
+    if (response.ok() && response.request().resourceType() === "image") {
+      images.push(response.url());
+    }
+  });
+  await page.goto("/");
+  const toggle = page.getByRole("button", { name: "Dark mode" });
+  const row = page.locator(".contact-row");
+  for (const scene of ["day", "night"]) {
+    await toggle.click();
+    const visible = await row.evaluate((element) =>
+      ["::before", "::after"]
+        .map((layer) => getComputedStyle(element, layer))
+        .filter((style) => style.opacity !== "0")
+        .map((style) => ({
+          image: style.backgroundImage,
+          duration: style.transitionDuration,
+        })),
+    );
+    const url = images.find((image) => image.includes(`/lake-${scene}-`));
+    expect(url).toBeDefined();
+    expect(visible).toEqual([{ image: `url("${url}")`, duration: "0s" }]);
+  }
+});
 
 test("theme survives reload and blocked storage does not break the toggle", async ({
   page,
