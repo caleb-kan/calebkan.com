@@ -101,6 +101,20 @@ test("calendar stops after repeated failures and stays stopped after tab restore
   assert.equal(page.errors(), 5);
 });
 
+test("switching tabs between calendar failures still counts toward the limit", async (t) => {
+  const page = await calendarPage(
+    t,
+    async () => new Response(null, { status: 500 }),
+  );
+  for (let i = 0; i < 5; i++) {
+    page.visibility.setHidden(true);
+    page.visibility.setHidden(false);
+    await setImmediate();
+  }
+  assert.equal(page.requests(), 5);
+  assert.equal(page.errors(), 5);
+});
+
 test("calendar preserves its successful render during failures", async (t) => {
   let online = true;
   const page = await calendarPage(t, async () => {

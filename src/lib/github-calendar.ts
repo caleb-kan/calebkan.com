@@ -269,7 +269,6 @@ export function startCalendarPolling({
     if (visibility.hidden) {
       stopPolling();
     } else if (!stoppedByErrors) {
-      consecutiveErrors = 0;
       startPolling();
     }
   }
