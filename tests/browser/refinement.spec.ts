@@ -45,6 +45,36 @@ for (const { width, font } of [
   });
 }
 
+test("the email has a full tap target and wraps at the domain with large text", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await mockServices(page);
+  await page.goto("/");
+  const email = page.getByRole("link", {
+    name: "Email calebkan1106@gmail.com",
+  });
+  const target = await email.evaluate((link) => {
+    const { x, y, width, height } = link.getBoundingClientRect();
+    return [-21, 21].every(
+      (offset) =>
+        document.elementFromPoint(x + width / 2, y + height / 2 + offset) ===
+        link,
+    );
+  });
+  expect(target).toBe(true);
+  await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
+  const lines = await email.evaluate((link) => {
+    const range = document.createRange();
+    range.selectNodeContents(link);
+    return Array.from(range.getClientRects())
+      .filter((rect) => rect.width > 0)
+      .map((rect) => rect.top);
+  });
+  expect(lines).toHaveLength(2);
+  expect(lines[1]).toBeGreaterThan(lines[0]);
+});
+
 for (const { width, textSize } of [
   { width: 1440, textSize: "100%" },
   { width: 375, textSize: "100%" },
@@ -131,7 +161,7 @@ test("enlarged calendar errors preserve the loading space", async ({
 test("Spotify text enlarges without overflowing the narrow player", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 320, height: 1000 });
+  await page.setViewportSize({ width: 320, height: 640 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await mockServices(page, true);
   await page.goto("/");
@@ -145,6 +175,10 @@ test("Spotify text enlarges without overflowing the narrow player", async ({
   await expect(page.locator(".spotify-header")).toHaveCSS("font-size", "26px");
   await expect(page.locator("#spotify-title")).toHaveCSS("font-size", "32px");
   await expect(page.locator("#spotify-artist")).toHaveCSS("font-size", "28px");
+  const art = await page.locator("#spotify-album-art").boundingBox();
+  const details = await page.locator(".spotify-details").boundingBox();
+  if (!art || !details) throw new Error("Missing Spotify content");
+  expect(details.y).toBeGreaterThan(art.y + art.height);
   const geometry = await page.evaluate(() => {
     const card = document.getElementById("spotify-card");
     if (!card) throw new Error("The Spotify player must exist");
@@ -152,6 +186,8 @@ test("Spotify text enlarges without overflowing the narrow player", async ({
       card: card.getBoundingClientRect().toJSON(),
       pageWidth: document.documentElement.scrollWidth,
       viewportWidth: window.innerWidth,
+      documentHeight: document.documentElement.offsetHeight,
+      bodyHeight: document.body.offsetHeight,
       content: Array.from(
         card.querySelectorAll(
           ".spotify-header, #spotify-title, #spotify-artist",
@@ -161,6 +197,7 @@ test("Spotify text enlarges without overflowing the narrow player", async ({
     };
   });
   expect(geometry.pageWidth).toBeLessThanOrEqual(geometry.viewportWidth);
+  expect(geometry.documentHeight).toBeGreaterThanOrEqual(geometry.bodyHeight);
   for (const bounds of geometry.content) {
     expect(bounds.left).toBeGreaterThanOrEqual(geometry.card.left);
     expect(bounds.right).toBeLessThanOrEqual(geometry.card.right);
@@ -301,6 +338,29 @@ for (const width of [320, 375, 640, 768, 1280]) {
     });
   }
 }
+
+test("the email focus ring clears its wrapped label", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 1000 });
+  await mockServices(page);
+  await page.goto("/");
+  await page.evaluate(() => (document.documentElement.style.fontSize = "125%"));
+  const email = page.locator(".contact-line a");
+  await email.focus();
+  const clearance = await email.evaluate((link) => {
+    const label = document.querySelector(".contact-label");
+    if (!label) throw new Error("Missing email label");
+    const style = getComputedStyle(link);
+    const ring =
+      parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+    return (
+      link.getBoundingClientRect().top -
+      ring -
+      label.getBoundingClientRect().bottom
+    );
+  });
+  await expect(email).toHaveCSS("outline-style", "solid");
+  expect(clearance).toBeGreaterThanOrEqual(0);
+});
 
 test("portfolio controls retain visible keyboard focus", async ({
   page,

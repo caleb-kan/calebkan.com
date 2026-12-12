@@ -155,12 +155,9 @@ html.dark {
     0 2px 10px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.06) inset;
 }
 
-html {
-  height: 100%;
-}
-
 body {
-  min-height: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
   margin: 0;
   line-height: var(--body-line-height);
   background: linear-gradient(
@@ -399,9 +396,11 @@ html.dark .theme-toggle .moon {
 .card-spotify {
   width: 100%;
   max-width: var(--card-max-width);
+  container-type: inline-size;
   display: grid;
   grid-template-columns: var(--album-art-size) minmax(0, 1fr);
   column-gap: 24px;
+  row-gap: var(--spotify-section-gap);
   align-items: center;
   text-align: left;
   min-width: 0;
@@ -454,12 +453,20 @@ html.dark .theme-toggle .moon {
 }
 
 .contact-line a {
+  position: relative;
   text-decoration: underline;
   text-decoration-color: transparent;
   text-underline-offset: 4px;
   transition:
     color var(--transition-hover),
     text-decoration-color var(--transition-hover);
+}
+
+/* Enlarge the tap area without extending the focus ring over the label. */
+.contact-line a::before {
+  content: "";
+  position: absolute;
+  inset: min(0px, (1lh - var(--touch-target-size)) / 2) 0;
 }
 
 .contact-line a:hover {
@@ -603,6 +610,19 @@ html.dark .card-spotify {
   border-radius: var(--radius-album-art);
   object-fit: cover;
   box-shadow: var(--shadow-album-art);
+}
+
+/* Give enlarged text the full card width when it cannot fit beside the art. */
+@container (max-width: 15rem) {
+  .spotify-album-art {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
+
+  .spotify-details {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
 }
 
 .spotify-info {
@@ -792,6 +812,12 @@ html.dark .card-spotify {
     animation-name: none;
   }
 
+  .spotify-title,
+  .spotify-artist {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
   .spotify-progress {
     will-change: auto;
   }
@@ -854,12 +880,26 @@ html.dark .card-spotify {
     margin-bottom: 12px;
   }
 
-  .spotify-album-art {
-    --album-art-size: 120px;
-  }
-
   .spotify-text-toggle {
     gap: 4px;
     padding-inline: 4px;
+  }
+}
+
+@media (max-width: 360px) {
+  .social-links a {
+    padding-inline: 6px;
+    gap: 6px;
+  }
+}
+
+@media (scripting: none) {
+  .theme-toggle,
+  .activity {
+    display: none;
+  }
+
+  .contact-row {
+    display: block;
   }
 }

@@ -106,6 +106,49 @@ for (const theme of ["dark", "light"]) {
   }
 }
 
+test("tabs pick up theme changes during and after page load", async ({
+  page,
+  context,
+}) => {
+  await mockServices(page);
+  await page.goto("/");
+  await expect(page.locator("#github-calendar svg")).toBeVisible();
+
+  const other = await context.newPage();
+  await mockServices(other);
+  const first = page.getByRole("button", { name: "Dark mode" });
+  const second = other.getByRole("button", { name: "Dark mode" });
+
+  // Change the preference after the boot script runs but before React loads.
+  let releaseBundle!: () => void;
+  const bundleReady = new Promise<void>((resolve) => {
+    releaseBundle = resolve;
+  });
+  await other.route("**/assets/main-*.js", async (route) => {
+    await bundleReady;
+    await route.continue();
+  });
+  try {
+    await other.goto("/", { waitUntil: "commit" });
+    await expect(second).toBeVisible();
+    await first.click();
+  } finally {
+    releaseBundle();
+  }
+  await expect(other.locator("#github-calendar svg")).toBeVisible();
+  await expect(second).toHaveAttribute("aria-pressed", "false");
+  await expect(other.locator('meta[name="color-scheme"]')).toHaveAttribute(
+    "content",
+    "light",
+  );
+  await second.click();
+  await expect(first).toHaveAttribute("aria-pressed", "true");
+  await first.click();
+  await expect(second).toHaveAttribute("aria-pressed", "false");
+  await page.evaluate(() => localStorage.removeItem("card-theme"));
+  await expect(second).toHaveAttribute("aria-pressed", "true");
+});
+
 test("theme survives reload and blocked storage does not break the toggle", async ({
   page,
 }) => {
@@ -141,6 +184,10 @@ test("prerendered portfolio remains available without JavaScript", async ({
   await expect(
     page.getByRole("link", { name: "Email calebkan1106@gmail.com" }),
   ).toHaveAttribute("href", "mailto:calebkan1106@gmail.com");
+  await expect(page.getByRole("link", { name: "GitHub" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "LinkedIn" })).toBeVisible();
+  await expect(page.locator(".theme-toggle")).toBeHidden();
+  await expect(page.locator(".activity")).toBeHidden();
   await expect(page.locator("#spotify-card")).toBeHidden();
   await context.close();
 });
@@ -214,12 +261,19 @@ test("long tracks scroll together and reduced motion disables marquee", async ({
   expect(durations[0]).toBe(durations[1]);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(page.locator("#spotify-title")).not.toHaveClass(/marquee/);
-  await expect(page.locator("#spotify-title")).toHaveCSS(
-    "text-overflow",
-    "ellipsis",
-  );
+  await expect(page.locator(".marquee-inner")).toHaveCount(0);
+  for (const selector of ["#spotify-title", "#spotify-artist"]) {
+    const fits = await page
+      .locator(selector)
+      .evaluate(
+        (el) =>
+          el.scrollWidth <= el.clientWidth &&
+          el.scrollHeight <= el.clientHeight,
+      );
+    expect(fits, selector).toBe(true);
+  }
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await expect(page.locator("#spotify-title")).toHaveClass(/marquee/);
+  await expect(page.locator(".marquee-inner")).toHaveCount(2);
 });
 
 test("text scrolling can be paused persistently and resumed across track updates", async ({
