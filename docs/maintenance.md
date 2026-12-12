@@ -57,9 +57,9 @@ settings or logs.
 Keep its Node types rule aligned with [the Node version](../.nvmrc).
 Keep security alerts and security updates enabled.
 
-Use the exact Wrangler version required by `@cloudflare/vite-plugin` to avoid
-installing two copies of the local Worker runtime. The build tests check
-that the versions match.
+Match Wrangler to the version required by `@cloudflare/vite-plugin` and
+Miniflare to the version required by Wrangler. The build tests check both
+so the disconnect tests use the same Worker runtime as local development.
 
 ## Preserve Cloudflare settings
 

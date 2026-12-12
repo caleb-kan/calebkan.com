@@ -109,10 +109,15 @@ export default {
 
       let response: Response;
       let documentPolicy: string | undefined;
-      if (url.pathname === GITHUB_PATH) {
-        response = await githubResponse(request, env, ctx);
-      } else if (url.pathname === SPOTIFY_PATH) {
-        response = await nowPlaying(request, env);
+      if (url.pathname === GITHUB_PATH || url.pathname === SPOTIFY_PATH) {
+        const pending =
+          url.pathname === GITHUB_PATH
+            ? githubResponse(request, env, ctx)
+            : nowPlaying(request, env);
+        // Other requests may be waiting on this calendar or token refresh.
+        // Let it settle and clear its shared promise even if the client leaves.
+        ctx.waitUntil(pending);
+        response = await pending;
       } else if (isApi) {
         response = Response.json(
           { error: "Not found" },

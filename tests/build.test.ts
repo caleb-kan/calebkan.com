@@ -5,11 +5,15 @@ import test from "node:test";
 
 const publicDirectory = "dist/client";
 
-test("the project and Cloudflare Vite plugin use the same Wrangler version", async () => {
+test("the build and runtime tests use one Cloudflare toolchain", async () => {
   const { packages } = JSON.parse(await readFile("package-lock.json", "utf8"));
   assert.equal(
     packages[""].devDependencies.wrangler,
     packages["node_modules/@cloudflare/vite-plugin"].dependencies.wrangler,
+  );
+  assert.equal(
+    packages[""].devDependencies.miniflare,
+    packages["node_modules/wrangler"].dependencies.miniflare,
   );
 });
 
