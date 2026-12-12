@@ -1,20 +1,23 @@
-import { isAbortError, isRecord } from "./types";
-import type { NowPlayingResponse, SpotifyEnv } from "./types";
+import {
+  FETCH_TIMEOUT_MS,
+  isRecord,
+  parseRetryAfterSeconds,
+  readJson,
+} from "../shared/http";
+import { parseSpotifyPlayback } from "./spotify-track";
+import type { NowPlayingResponse } from "../shared/spotify";
+import type { SpotifyEnv } from "./types";
 
 const TOKEN_ENDPOINT = "https://accounts.spotify.com/api/token";
 const NOW_PLAYING_ENDPOINT =
   "https://api.spotify.com/v1/me/player/currently-playing";
-const FETCH_TIMEOUT_MS = 5000;
 const MS_PER_S = 1000;
-const SECONDS_PER_MINUTE = 60;
-const TOKEN_REFRESH_MARGIN_MS = SECONDS_PER_MINUTE * MS_PER_S; // Re-fetch access token 60s before expiry to avoid clock-skew failures
+// Refresh a minute early to allow for clock skew.
+const TOKEN_REFRESH_MARGIN_MS = 60 * MS_PER_S;
+const MAX_PLAYBACK_ATTEMPTS = 2;
 const DEFAULT_RETRY_AFTER_SECONDS = 30;
-const MAX_RETRY_AFTER_SECONDS = 3600;
-const ALBUM_ART_TARGET_PX = 300; // Spotify medium size; close to 2x the 160px CSS display size for retina clarity
-const FALLBACK_TEXT = "Unknown";
 const HTTP_OK = 200;
 const HTTP_NO_CONTENT = 204;
-const HTTP_CLIENT_ERROR_MIN = 400;
 const HTTP_UNAUTHORIZED = 401;
 const HTTP_METHOD_NOT_ALLOWED = 405;
 const HTTP_TOO_MANY_REQUESTS = 429;
@@ -37,13 +40,6 @@ function cooldownRemainingSeconds(): number {
   return Math.max(0, Math.ceil((retryAt - Date.now()) / MS_PER_S));
 }
 
-function parseRetryAfterSeconds(value: string | null): number {
-  const seconds = value && /^\d+$/.test(value.trim()) ? Number(value) : NaN;
-  return Number.isSafeInteger(seconds) && seconds > 0
-    ? Math.min(seconds, MAX_RETRY_AFTER_SECONDS)
-    : DEFAULT_RETRY_AFTER_SECONDS;
-}
-
 async function fetchWithTimeout(
   url: string,
   options: RequestInit,
@@ -61,9 +57,9 @@ async function fetchWithTimeout(
     // 401. Aborting preserves the status without awaiting stream cancellation.
     if (!response.ok) controller.abort();
     if (response.status === HTTP_TOO_MANY_REQUESTS) {
-      const seconds = parseRetryAfterSeconds(
-        response.headers.get("Retry-After"),
-      );
+      const seconds =
+        parseRetryAfterSeconds(response.headers.get("Retry-After")) ??
+        DEFAULT_RETRY_AFTER_SECONDS;
       retryAt = Math.max(retryAt, Date.now() + seconds * MS_PER_S);
       throw new SpotifyRateLimitError(cooldownRemainingSeconds());
     }
@@ -71,12 +67,7 @@ async function fetchWithTimeout(
     // unparsed so idle playback keeps its existing behavior.
     const data: unknown =
       response.ok && response.status !== HTTP_NO_CONTENT
-        ? await response.json().catch((parseError: unknown) => {
-            if (isAbortError(parseError)) throw parseError;
-            throw new Error("Spotify endpoint returned non-JSON response", {
-              cause: parseError,
-            });
-          })
+        ? await readJson(response, "Spotify endpoint")
         : null;
     return { response, data };
   } finally {
@@ -158,8 +149,8 @@ async function refreshAccessToken(
 
   if (data.refresh_token) {
     console.warn(
-      "Spotify issued a new refresh_token; the old token may be invalidated. " +
-        "Update SPOTIFY_REFRESH_TOKEN env var immediately.",
+      "Spotify issued a new refresh token. The old token may be invalid. " +
+        "Update SPOTIFY_REFRESH_TOKEN immediately.",
     );
   }
 
@@ -170,140 +161,27 @@ async function refreshAccessToken(
   return cachedToken;
 }
 
-// Pick the smallest image >= target size for retina, regardless of array sort order
-function pickAlbumImage(value: unknown): string {
-  if (!Array.isArray(value) || value.length === 0) return "";
-  const images: unknown[] = value;
-  let bestFit: { width: number; url: string } | null = null;
-  let largest: { width: number; url: string } | null = null;
-  for (const img of images) {
-    if (
-      !isRecord(img) ||
-      typeof img.width !== "number" ||
-      !Number.isFinite(img.width) ||
-      img.width <= 0 ||
-      typeof img.url !== "string" ||
-      !img.url.trim()
-    )
-      continue;
-    if (img.width >= ALBUM_ART_TARGET_PX) {
-      if (!bestFit || img.width < bestFit.width) {
-        bestFit = { width: img.width, url: img.url };
-      }
-    }
-    if (!largest || img.width > largest.width) {
-      largest = { width: img.width, url: img.url };
-    }
-  }
-  return (
-    (bestFit || largest)?.url ||
-    images.find(
-      (img): img is Record<string, unknown> & { url: string } =>
-        isRecord(img) && typeof img.url === "string" && !!img.url.trim(),
-    )?.url ||
-    ""
-  );
-}
-
-function optionalString(value: unknown): string | undefined {
-  if (value == null) return undefined;
-  if (typeof value !== "string") {
-    throw new Error("Spotify response contains an invalid text field");
-  }
-  return value;
-}
-
-function optionalMilliseconds(value: unknown): number | undefined {
-  if (value == null) return undefined;
-  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) {
-    throw new Error("Spotify response contains an invalid numeric field");
-  }
-  return value;
-}
-
 async function getNowPlaying(env: SpotifyEnv): Promise<NowPlayingResponse> {
-  let accessToken = await getAccessToken(env);
-  let { response, data } = await fetchWithTimeout(NOW_PLAYING_ENDPOINT, {
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-    },
-  });
-
-  // Retry once with a newer cached token or refresh a revoked or expired token.
-  if (response.status === HTTP_UNAUTHORIZED) {
-    // A different request may have refreshed the shared cache while this
-    // response was in flight. Only invalidate the token this request used.
-    if (cachedToken === accessToken) {
-      cachedToken = null;
-      tokenExpiresAt = 0;
-    }
-    accessToken = await getAccessToken(env);
-    ({ response, data } = await fetchWithTimeout(NOW_PLAYING_ENDPOINT, {
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-      },
-    }));
+  for (let attempt = 0; attempt < MAX_PLAYBACK_ATTEMPTS; attempt++) {
+    const accessToken = await getAccessToken(env);
+    const { response, data } = await fetchWithTimeout(NOW_PLAYING_ENDPOINT, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
     if (response.status === HTTP_UNAUTHORIZED) {
+      // A delayed rejection must not invalidate another request's newer token.
       if (cachedToken === accessToken) {
         cachedToken = null;
         tokenExpiresAt = 0;
       }
-      throw new Error(
-        "Spotify token refresh failed: still getting 401. Check SPOTIFY_REFRESH_TOKEN.",
-      );
+      continue;
     }
+    if (response.status === HTTP_NO_CONTENT) return { isPlaying: false };
+    if (!response.ok) throw new Error(`Spotify API error: ${response.status}`);
+    return parseSpotifyPlayback(data);
   }
-
-  if (response.status === HTTP_NO_CONTENT) {
-    return { isPlaying: false };
-  }
-
-  if (response.status >= HTTP_CLIENT_ERROR_MIN) {
-    throw new Error(`Spotify API error: ${response.status}`);
-  }
-
-  if (!isRecord(data) || typeof data.is_playing !== "boolean") {
-    throw new Error("Spotify API returned an invalid response");
-  }
-
-  if (!data.item || data.currently_playing_type !== "track") {
-    return { isPlaying: false };
-  }
-
-  const item = data.item;
-  if (!isRecord(item)) {
-    throw new Error("Spotify API returned an invalid track");
-  }
-  const album = isRecord(item.album) ? item.album : undefined;
-  const externalUrls = isRecord(item.external_urls)
-    ? item.external_urls
-    : undefined;
-  let artist: string | undefined;
-  if (item.artists != null) {
-    if (!Array.isArray(item.artists)) {
-      throw new Error("Spotify API returned invalid artists");
-    }
-    const artists: unknown[] = item.artists;
-    artist = artists
-      .map((entry) => {
-        if (!isRecord(entry)) {
-          throw new Error("Spotify API returned an invalid artist");
-        }
-        return optionalString(entry.name);
-      })
-      .join(", ");
-  }
-
-  return {
-    isPlaying: data.is_playing,
-    title: optionalString(item.name) || FALLBACK_TEXT,
-    artist: artist || FALLBACK_TEXT,
-    album: optionalString(album?.name) || FALLBACK_TEXT,
-    albumArt: pickAlbumImage(album?.images),
-    songUrl: optionalString(externalUrls?.spotify) || "",
-    progress: optionalMilliseconds(data.progress_ms) ?? 0,
-    duration: optionalMilliseconds(item.duration_ms) ?? 0,
-  };
+  throw new Error(
+    "Spotify rejected the refreshed token. Check SPOTIFY_REFRESH_TOKEN.",
+  );
 }
 
 export default async function handler(
@@ -320,7 +198,6 @@ export default async function handler(
     );
   }
 
-  // No caching -- playback state changes every second
   const headers = { "Cache-Control": "no-cache, no-store, must-revalidate" };
 
   try {
