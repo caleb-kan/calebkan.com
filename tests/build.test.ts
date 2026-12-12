@@ -5,6 +5,14 @@ import test from "node:test";
 
 const publicDirectory = "dist/client";
 
+test("the project and Cloudflare Vite plugin use the same Wrangler version", async () => {
+  const { packages } = JSON.parse(await readFile("package-lock.json", "utf8"));
+  assert.equal(
+    packages[""].devDependencies.wrangler,
+    packages["node_modules/@cloudflare/vite-plugin"].dependencies.wrangler,
+  );
+});
+
 async function filesIn(directory: string): Promise<string[]> {
   const entries = await readdir(directory, { withFileTypes: true });
   return (
