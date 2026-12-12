@@ -376,6 +376,27 @@ test("Spotify preserves the displayed track and resume flag through transient er
   harness.poller.dispose();
 });
 
+test("Spotify keeps the resume flag through a full error backoff", async (t) => {
+  t.mock.method(console, "warn", () => {});
+  t.mock.method(console, "error", () => {});
+  let failing = false;
+  const harness = pollerHarness(async () =>
+    failing ? new Response(null, { status: 503 }) : Response.json(playing),
+  );
+  t.after(() => harness.poller.dispose());
+  await harness.start();
+  harness.poller.stop();
+  failing = true;
+  harness.poller.start(true);
+  await setImmediate();
+  await harness.runNext();
+  await harness.runNext();
+  assert.equal(harness.nextDelay(), POLL_INTERVAL_BACKOFF);
+  failing = false;
+  await harness.runNext();
+  assert.equal(harness.received.at(-1)?.resumed, true);
+});
+
 test("Spotify prevents overlapping requests and resumes after an in-flight visibility change", async () => {
   let resolveResponse: ((response: Response) => void) | undefined;
   const harness = pollerHarness(
@@ -430,6 +451,12 @@ test("Spotify releases failed response bodies while preserving its track and HTT
     assert.equal(harness.received.length, 1);
   }
   assert.equal(harness.nextDelay(), POLL_INTERVAL_BACKOFF);
+  harness.poller.stop();
+  harness.advance(1000);
+  harness.poller.start(true);
+  await setImmediate();
+  assert.equal(harness.requests(), 4);
+  assert.equal(harness.nextDelay(), POLL_INTERVAL_BACKOFF - 1000);
   failing = false;
   await harness.runNext();
   assert.equal(harness.received.length, 2);

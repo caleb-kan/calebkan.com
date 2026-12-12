@@ -133,12 +133,11 @@ export function createSpotifyPoller(
       resumedFromHidden = false;
     } finally {
       inFlight = false;
+      if (consecutiveErrors >= MAX_CONSECUTIVE_ERRORS) {
+        retryAt = Math.max(retryAt, started + POLL_INTERVAL_BACKOFF);
+      }
       if (active && !disposed) {
-        let interval = isPlaying ? POLL_INTERVAL_ACTIVE : POLL_INTERVAL_IDLE;
-        if (consecutiveErrors >= MAX_CONSECUTIVE_ERRORS) {
-          interval = POLL_INTERVAL_BACKOFF;
-          resumedFromHidden = false;
-        }
+        const interval = isPlaying ? POLL_INTERVAL_ACTIVE : POLL_INTERVAL_IDLE;
         const now = runtime.now();
         // Retry-After begins when response headers arrive, not at request start.
         const delay = Math.max(0, interval - (now - started), retryAt - now);
