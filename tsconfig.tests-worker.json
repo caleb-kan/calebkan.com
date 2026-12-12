@@ -7,6 +7,7 @@
     "api",
     "worker",
     "tests/api.test.ts",
+    "tests/spotify-track.test.ts",
     "tests/worker.test.ts",
     "worker-configuration.d.ts"
   ]

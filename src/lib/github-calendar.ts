@@ -1,13 +1,23 @@
+import {
+  CACHE_DURATION_SECONDS,
+  formatDate,
+  parseContribution,
+  type ContributionsResponse,
+} from "../../shared/contributions";
+import {
+  FETCH_TIMEOUT_MS,
+  isAbortError,
+  isRecord,
+  readJson,
+} from "../../shared/http";
+
 const API_URL = "/api/github-contributions";
-// Keep the Worker API cache duration and the browser polling cadence in sync.
-export const CALENDAR_POLL_INTERVAL = 60000;
-const FETCH_TIMEOUT_MS = 5000;
+export const CALENDAR_POLL_INTERVAL = CACHE_DURATION_SECONDS * 1000;
 export const CELL_SIZE = 11;
 const CELL_GAP = 3;
 const STROKE_PADDING = 2;
 export const CELL_CORNER_RADIUS = 2;
 export const STROKE_WIDTH = 1;
-const ISO_DATE_LENGTH = 10;
 const DAYS_PER_WEEK = 7;
 const WEEKS_BACK = 52;
 const WEEKS = WEEKS_BACK + 1;
@@ -15,10 +25,6 @@ const Q1_FRACTION = 0.25;
 const Q2_FRACTION = 0.5;
 const Q3_FRACTION = 0.75;
 const MAX_CONSECUTIVE_ERRORS = 5;
-const END_OF_DAY_H = 23;
-const END_OF_DAY_M = 59;
-const END_OF_DAY_S = 59;
-const END_OF_DAY_MS = 999;
 const CONTRIBUTION_COLORS_DARK = [
   "#161b22",
   "#0e4429",
@@ -44,15 +50,6 @@ const SVG_HEIGHT =
   DAYS_PER_WEEK * (CELL_SIZE + CELL_GAP) - CELL_GAP + 2 * STROKE_PADDING;
 export const CALENDAR_VIEW_BOX = `${-STROKE_PADDING} ${-STROKE_PADDING} ${SVG_WIDTH} ${SVG_HEIGHT}`;
 
-export interface Contribution {
-  date: string;
-  count: number;
-}
-
-export interface CalendarData {
-  contributions: Contribution[];
-}
-
 export type ContributionLevel = 0 | 1 | 2 | 3 | 4;
 type Quartiles = readonly [number, number, number, number];
 const DEFAULT_QUARTILES: Quartiles = [0, 1, 3, 6];
@@ -66,7 +63,7 @@ export interface CalendarCell {
   title: string;
 }
 
-export function calculateQuartiles(data: CalendarData): Quartiles {
+export function calculateQuartiles(data: ContributionsResponse): Quartiles {
   const counts = data.contributions
     .map((day) => day.count)
     .filter((count) => count > 0)
@@ -103,12 +100,8 @@ export function getCalendarColors(isDark: boolean) {
   };
 }
 
-function formatDate(date: Date): string {
-  return date.toISOString().slice(0, ISO_DATE_LENGTH);
-}
-
 export function buildCalendarCells(
-  data: CalendarData,
+  data: ContributionsResponse,
   now = new Date(),
 ): CalendarCell[] {
   const currentDate = new Date(
@@ -118,17 +111,6 @@ export function buildCalendarCells(
       now.getUTCDate() - now.getUTCDay() - WEEKS_BACK * DAYS_PER_WEEK,
     ),
   );
-  const today = new Date(
-    Date.UTC(
-      now.getUTCFullYear(),
-      now.getUTCMonth(),
-      now.getUTCDate(),
-      END_OF_DAY_H,
-      END_OF_DAY_M,
-      END_OF_DAY_S,
-      END_OF_DAY_MS,
-    ),
-  );
   const contributionMap = new Map(
     data.contributions.map((day) => [day.date, day.count]),
   );
@@ -136,7 +118,7 @@ export function buildCalendarCells(
   const cells: CalendarCell[] = [];
   for (let week = 0; week < WEEKS; week++) {
     for (let day = 0; day < DAYS_PER_WEEK; day++) {
-      if (currentDate > today) return cells;
+      if (currentDate > now) return cells;
       const date = formatDate(currentDate);
       const count = contributionMap.get(date) ?? 0;
       const noun = count === 1 ? "contribution" : "contributions";
@@ -154,37 +136,18 @@ export function buildCalendarCells(
   return cells;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
-
-export function parseCalendarData(value: unknown): CalendarData {
+export function parseCalendarData(value: unknown): ContributionsResponse {
   if (!isRecord(value) || !Array.isArray(value.contributions)) {
     throw new Error("GitHub API returned unexpected response shape");
   }
   const dates = new Set<string>();
   const contributions = value.contributions.map((day: unknown) => {
-    if (
-      !isRecord(day) ||
-      typeof day.date !== "string" ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(day.date) ||
-      !Number.isFinite(Date.parse(day.date)) ||
-      formatDate(new Date(day.date)) !== day.date ||
-      dates.has(day.date) ||
-      typeof day.count !== "number" ||
-      !Number.isSafeInteger(day.count) ||
-      day.count < 0
-    ) {
+    if (!isRecord(day)) {
       throw new Error("GitHub API returned unexpected contribution data");
     }
-    dates.add(day.date);
-    return { date: day.date, count: day.count };
+    return parseContribution(day.date, day.count, dates);
   });
   return { contributions };
-}
-
-function isAbortError(error: unknown): boolean {
-  return isRecord(error) && error.name === "AbortError";
 }
 
 interface CalendarPollingOptions {
@@ -222,7 +185,7 @@ export function startCalendarPolling({
     pollTimeout = undefined;
   }
 
-  async function fetchCalendar(): Promise<CalendarData> {
+  async function fetchCalendar(): Promise<ContributionsResponse> {
     const controller = new AbortController();
     activeRequest = controller;
     requestTimeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
@@ -233,13 +196,7 @@ export function startCalendarPolling({
         controller.abort();
         throw new Error(`GitHub API returned HTTP ${response.status}`);
       }
-      const data: unknown = await response.json().catch((error: unknown) => {
-        if (isAbortError(error)) throw error;
-        throw new Error("GitHub API returned non-JSON response", {
-          cause: error,
-        });
-      });
-      return parseCalendarData(data);
+      return parseCalendarData(await readJson(response, "GitHub API"));
     } finally {
       clearTimeout(requestTimeout);
       requestTimeout = undefined;

@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { setImmediate } from "node:timers/promises";
+import { inspect } from "node:util";
 import test from "node:test";
 import type { TestContext } from "node:test";
-import { isRecord } from "../api/types";
+import { isRecord } from "../shared/http";
 import type { GitHubEnv, SpotifyEnv } from "../api/types";
 
 type ApiName = "github-contributions" | "now-playing";
@@ -165,12 +166,30 @@ test("GitHub failures return a generic error without public caching", async (t) 
   const handler = await loadHandler("github-contributions", t, async () =>
     json({ errors: [{ message: "Private upstream details" }] }),
   );
+  const log = t.mock.method(console, "error", () => {});
   const res = await handler(request("github-contributions"), testEnv);
   assert.equal(res.status, 500);
+  assert.doesNotMatch(
+    inspect(log.mock.calls, { depth: null }),
+    /Private upstream details/,
+  );
   assert.match(res.headers.get("Cache-Control") ?? "", /no-store/);
   assert.deepEqual(await res.json(), {
     error: "Failed to fetch contributions",
   });
+});
+
+test("malformed Spotify token responses stay out of errors and logs", async (t) => {
+  const handler = await loadHandler(
+    "now-playing",
+    t,
+    async () => new Response('{"access_token": PRIVATE_FIXTURE }'),
+  );
+  const log = t.mock.method(console, "error", () => {});
+  const response = await handler(request("now-playing"), testEnv);
+  assert.equal(response.status, 500);
+  assert.doesNotMatch(await response.text(), /PRIVATE/);
+  assert.doesNotMatch(inspect(log.mock.calls, { depth: null }), /PRIVATE/);
 });
 
 for (const [label, days] of [
@@ -750,6 +769,9 @@ test("Spotify preserves optional track defaults and paused playback", async (t) 
 for (const [label, payload] of [
   ["an invalid playback flag", { ...track, is_playing: "true" }],
   ["a missing playback flag", { ...track, is_playing: undefined }],
+  ["a boolean track", { ...track, item: false }],
+  ["a numeric track", { ...track, item: 0 }],
+  ["an empty track string", { ...track, item: "" }],
   ["negative progress", { ...track, progress_ms: -1 }],
   [
     "fractional duration",
@@ -792,58 +814,6 @@ for (const field of ["progress_ms", "duration_ms"] as const) {
   });
 }
 
-for (const [label, images, expected] of [
-  [
-    "valid image after a blank best-fit URL",
-    [
-      { width: 300, url: "" },
-      { width: 640, url: "https://i.scdn.co/large" },
-    ],
-    "https://i.scdn.co/large",
-  ],
-  [
-    "valid dimensionless URL after blank URLs",
-    [{ url: "" }, { url: "   " }, { url: "https://i.scdn.co/fallback" }],
-    "https://i.scdn.co/fallback",
-  ],
-  [
-    "largest undersized image",
-    [
-      { width: 64, url: "https://i.scdn.co/small" },
-      { width: 160, url: "https://i.scdn.co/largest" },
-    ],
-    "https://i.scdn.co/largest",
-  ],
-  [
-    "first usable URL when dimensions are missing",
-    [null, { width: 300 }, { url: "https://i.scdn.co/fallback" }],
-    "https://i.scdn.co/fallback",
-  ],
-  ["empty artwork list", [], ""],
-] as const) {
-  test(`Spotify preserves the ${label} album-art fallback`, async (t) => {
-    const queue = [
-      token,
-      () =>
-        json({
-          ...track,
-          item: {
-            ...track.item,
-            album: { ...track.item.album, images },
-          },
-        }),
-    ];
-    const handler = await loadHandler("now-playing", t, async () =>
-      nextResponse(queue),
-    );
-    const response = await handler(request("now-playing"), testEnv);
-    const body: unknown = await response.json();
-    assert.equal(response.status, 200);
-    assert.ok(isRecord(body));
-    assert.equal(body.albumArt, expected);
-  });
-}
-
 for (const [api, payload] of [
   ["github-contributions", null],
   ["github-contributions", { data: { user: {} } }],
@@ -866,6 +836,7 @@ for (const [api, payload] of [
 
 for (const [label, upstream] of [
   ["idle", () => new Response(null, { status: 204 })],
+  ["null item", () => json({ ...track, item: null })],
   [
     "non-track",
     () =>

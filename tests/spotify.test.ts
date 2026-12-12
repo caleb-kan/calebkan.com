@@ -1,25 +1,27 @@
 import assert from "node:assert/strict";
 import { setImmediate } from "node:timers/promises";
 import test from "node:test";
+import { FETCH_TIMEOUT_MS } from "../shared/http";
+import {
+  isSafeImageUrl,
+  isSafeSongUrl,
+  type SpotifyData,
+} from "../shared/spotify";
 import {
   createSpotifyPoller,
   type SpotifyRuntime,
 } from "../src/lib/spotify-poller";
 import {
-  FETCH_TIMEOUT_MS,
   INITIAL_SPOTIFY_STATE,
   PLACEHOLDER_IMAGE,
   POLL_INTERVAL_ACTIVE,
   POLL_INTERVAL_BACKOFF,
   POLL_INTERVAL_IDLE,
   formatTime,
-  isSafeImageUrl,
-  isSafeSongUrl,
   marqueeDuration,
   parseSpotifyData,
   progressPosition,
   spotifyReducer,
-  type SpotifyData,
 } from "../src/lib/spotify";
 
 const playing: SpotifyData = {
@@ -100,6 +102,8 @@ test("Spotify accepts only HTTPS links and album images on the allowed hosts", (
   for (const url of [
     "javascript:alert(1)",
     "http://open.spotify.com/track/example",
+    "https://user@open.spotify.com/track/example",
+    "https://open.spotify.com:444/track/example",
     "https://open.spotify.com.evil.example/track/example",
     "https://open.spotify.com@evil.example/track/example",
     "/relative",
@@ -108,6 +112,8 @@ test("Spotify accepts only HTTPS links and album images on the allowed hosts", (
     assert.equal(isSafeSongUrl(url), false, url);
   for (const url of [
     "http://i.scdn.co/image/example",
+    "https://user@i.scdn.co/image/example",
+    "https://i.scdn.co:444/image/example",
     "https://i.scdn.co.evil.example/image/example",
     "https://scdn.co/image/example",
     "data:image/svg+xml,<svg/>",

@@ -1,14 +1,15 @@
-import { isAbortError, isRecord } from "./types";
-import type { ContributionsResponse, GitHubEnv } from "./types";
+import {
+  CACHE_DURATION_SECONDS,
+  parseContribution,
+  type ContributionsResponse,
+} from "../shared/contributions";
+import { FETCH_TIMEOUT_MS, isRecord, readJson } from "../shared/http";
+import type { GitHubEnv } from "./types";
 
 const GITHUB_USERNAME = "caleb-kan";
 const GITHUB_USER_AGENT = "calebkan.com";
 const GITHUB_GRAPHQL_API = "https://api.github.com/graphql";
-const FETCH_TIMEOUT_MS = 5000;
 const MS_PER_S = 1000;
-
-// 1 minute: balances freshness against GitHub API rate limits (5000 req/hr)
-const CACHE_DURATION_SECONDS = 60;
 
 const HTTP_OK = 200;
 const HTTP_METHOD_NOT_ALLOWED = 405;
@@ -36,14 +37,6 @@ query($username: String!) {
 }
 `;
 
-function isCalendarDate(value: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const date = new Date(`${value}T00:00:00Z`);
-  return (
-    Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value
-  );
-}
-
 async function fetchWithTimeout(
   url: string,
   options: RequestInit,
@@ -62,12 +55,7 @@ async function fetchWithTimeout(
       throw new Error(`GitHub API failed: ${response.status}`);
     }
     // Keep the deadline active until the entire body has arrived.
-    return await response.json().catch((parseError: unknown) => {
-      if (isAbortError(parseError)) throw parseError;
-      throw new Error("GitHub API returned non-JSON response", {
-        cause: parseError,
-      });
-    });
+    return await readJson(response, "GitHub API");
   } finally {
     clearTimeout(timeout);
   }
@@ -117,11 +105,7 @@ async function fetchFreshContributions(
   }
 
   if (Array.isArray(json.errors) && json.errors.length > 0) {
-    const firstError: unknown = json.errors[0];
-    const msg =
-      (isRecord(firstError) && firstError.message) ||
-      JSON.stringify(firstError);
-    throw new Error(`GitHub API error: ${msg}`);
+    throw new Error("GitHub reported an error in the contributions query");
   }
 
   if (!isRecord(json.data) || !isRecord(json.data.user)) {
@@ -135,7 +119,6 @@ async function fetchFreshContributions(
     throw new Error("GitHub API response missing contribution calendar data");
   }
 
-  // Transform to expected format: { contributions: [{ date, count }] }
   const contributions: ContributionsResponse["contributions"] = [];
   const seenDates = new Set<string>();
   const weeks: unknown[] = calendar.weeks;
@@ -145,22 +128,12 @@ async function fetchFreshContributions(
     }
     const days: unknown[] = week.contributionDays;
     for (const day of days) {
-      if (
-        !isRecord(day) ||
-        typeof day.date !== "string" ||
-        !isCalendarDate(day.date) ||
-        seenDates.has(day.date) ||
-        typeof day.contributionCount !== "number" ||
-        !Number.isSafeInteger(day.contributionCount) ||
-        day.contributionCount < 0
-      ) {
+      if (!isRecord(day)) {
         throw new Error("GitHub API response has invalid contribution days");
       }
-      seenDates.add(day.date);
-      contributions.push({
-        date: day.date,
-        count: day.contributionCount,
-      });
+      contributions.push(
+        parseContribution(day.date, day.contributionCount, seenDates),
+      );
     }
   }
 

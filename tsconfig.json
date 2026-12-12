@@ -17,6 +17,7 @@
     "node_modules",
     "dist",
     "tests/api.test.ts",
+    "tests/spotify-track.test.ts",
     "tests/worker.test.ts"
   ]
 }

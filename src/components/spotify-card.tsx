@@ -9,6 +9,7 @@ import {
 } from "react";
 import { faSpotify } from "@fortawesome/free-brands-svg-icons";
 import { faPause, faPlay } from "@fortawesome/free-solid-svg-icons";
+import { isSafeSongUrl } from "../../shared/spotify";
 import { createSpotifyPoller } from "../lib/spotify-poller";
 import { Icon } from "./icon";
 import {
@@ -16,7 +17,6 @@ import {
   PLACEHOLDER_IMAGE,
   POLL_INTERVAL_ACTIVE,
   RESIZE_DEBOUNCE,
-  isSafeSongUrl,
   marqueeDuration,
   progressPosition,
   spotifyReducer,
