@@ -21,7 +21,9 @@ export function App() {
                 href="mailto:calebkan1106@gmail.com"
                 aria-label="Email calebkan1106@gmail.com"
               >
-                calebkan1106@gmail.com
+                calebkan1106
+                <wbr />
+                @gmail.com
               </a>
             </p>
           </div>

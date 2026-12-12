@@ -1,5 +1,17 @@
 import { expect, test, type Request } from "@playwright/test";
 
+test("authorization without JavaScript only shows the instructions that apply", async ({
+  browser,
+  baseURL,
+}) => {
+  const page = await browser.newPage({ javaScriptEnabled: false, baseURL });
+  await page.goto("/callback.html?code=example-code");
+  await expect(page.getByText(/JavaScript is required/)).toBeVisible();
+  await expect(page.locator("#code")).toBeHidden();
+  await expect(page.locator("#message")).toBeHidden();
+  await page.close();
+});
+
 test("authorization credentials are not sent as resource referrers", async ({
   page,
 }) => {

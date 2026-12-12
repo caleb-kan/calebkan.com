@@ -1,13 +1,30 @@
+import { faMoon, faSun } from "@fortawesome/free-solid-svg-icons";
 import { useLayoutEffect, useState } from "react";
-import { applyTheme, STORAGE_KEY } from "../lib/theme";
+import { applyTheme, savedThemeIsDark, STORAGE_KEY } from "../lib/theme";
 import { Icon } from "./icon";
 
 export function ThemeToggle() {
-  // Match prerendered HTML on the first render, then adopt the boot decision
-  // before paint. Reading localStorage again could change that decision.
+  // Match the prerendered button until the layout effect runs.
   const [isDark, setIsDark] = useState(true);
   useLayoutEffect(() => {
-    setIsDark(document.documentElement.classList.contains("dark"));
+    function syncTheme(event?: StorageEvent) {
+      if (event && event.key !== STORAGE_KEY && event.key !== null) return;
+      const current = document.documentElement.classList.contains("dark");
+      let dark: boolean;
+      try {
+        if (event && event.storageArea !== localStorage) return;
+        // Another tab can change the preference before React subscribes.
+        dark = savedThemeIsDark();
+      } catch {
+        dark = current;
+      }
+      if (dark !== current) applyTheme(dark);
+      setIsDark(dark);
+    }
+
+    window.addEventListener("storage", syncTheme);
+    syncTheme();
+    return () => window.removeEventListener("storage", syncTheme);
   }, []);
 
   function toggleTheme() {
@@ -36,4 +53,3 @@ export function ThemeToggle() {
     </button>
   );
 }
-import { faMoon, faSun } from "@fortawesome/free-solid-svg-icons";
