@@ -12,6 +12,9 @@ test("production asset boundary rejects source, credentials, and unknown paths",
     "/shared/spotify.ts",
     "/package.json",
     "/wrangler.jsonc",
+    "/cloudflare.config.ts",
+    "/.cloudflare/output/v1/workers/default/worker.config.json",
+    "/bundle/index.js",
     "/unknown-page",
   ]) {
     const response = await request.get(path);

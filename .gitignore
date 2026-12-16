@@ -2,6 +2,7 @@
 
 # Dependencies and generated deployment files
 node_modules/
+.cloudflare/
 .wrangler/
 dist/
 npm-debug.log*

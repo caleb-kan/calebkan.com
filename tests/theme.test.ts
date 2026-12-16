@@ -2,11 +2,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import test from "node:test";
+import { publicDirectory } from "./build-output";
 
-const boot = readFileSync(
-  new URL("../dist/client/theme-boot.js", import.meta.url),
-  "utf8",
-);
+const boot = readFileSync(`${publicDirectory}/theme-boot.js`, "utf8");
 function loadTheme(saved: string | null, storageBlocked = false) {
   const classes = new Set(["dark"]);
   const meta = new Map<string, string>();
