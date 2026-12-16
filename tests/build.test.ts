@@ -1,51 +1,68 @@
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
-import { join } from "node:path";
+import { join, relative, sep } from "node:path";
 import test from "node:test";
-
-const publicDirectory = "dist/client";
+import { parseEnv } from "node:util";
+import { publicDirectory, readWorkerConfig } from "./build-output";
 
 test("the build and runtime tests use one Cloudflare toolchain", async () => {
   const { packages } = JSON.parse(await readFile("package-lock.json", "utf8"));
   assert.equal(
-    packages[""].devDependencies.wrangler,
-    packages["node_modules/@cloudflare/vite-plugin"].dependencies.wrangler,
-  );
-  assert.equal(
     packages[""].devDependencies.miniflare,
-    packages["node_modules/wrangler"].dependencies.miniflare,
+    packages["node_modules/@cloudflare/vite-plugin"].dependencies.miniflare,
   );
+  for (const name of ["miniflare", "workerd"]) {
+    const path = `node_modules/${name}`;
+    assert.deepEqual(
+      Object.keys(packages).filter((key) => key.endsWith(path)),
+      [path],
+    );
+  }
 });
 
-async function filesIn(directory: string): Promise<string[]> {
-  const entries = await readdir(directory, { withFileTypes: true });
-  return (
-    await Promise.all(
-      entries.map(async (entry) => {
-        const path = join(directory, entry.name);
-        return entry.isDirectory() ? filesIn(path) : [path];
-      }),
-    )
-  ).flat();
-}
-
 test("only browser assets are published, with no source files or credentials", async () => {
-  const files = await filesIn(publicDirectory);
+  const entries = await readdir(publicDirectory, {
+    recursive: true,
+    withFileTypes: true,
+  });
+  const files = entries
+    .filter((entry) => !entry.isDirectory())
+    .map((entry) =>
+      relative(publicDirectory, join(entry.parentPath, entry.name)).replaceAll(
+        sep,
+        "/",
+      ),
+    );
   for (const file of files) {
     assert.match(
       file,
-      /^dist\/client\/(?:index\.html|callback\.html|theme-boot\.js|favicon\/favicon\.png|assets\/[\w-]+\.(?:js|css|png)|\.assetsignore)$/,
+      /^(?:index\.html|callback\.html|theme-boot\.js|favicon\/favicon\.png|assets\/[\w-]+\.(?:js|css|png))$/,
     );
   }
-  assert.ok(files.includes("dist/client/favicon/favicon.png"));
-  const config = JSON.parse(
-    await readFile("dist/calebkan_com/wrangler.json", "utf8"),
+  assert.ok(files.includes("favicon/favicon.png"));
+});
+
+test("the deployable Worker preserves routing, secrets, and log redaction", async () => {
+  const config = await readWorkerConfig();
+  assert.equal(config.name, "calebkan-com");
+  assert.deepEqual(config.domains, ["www.calebkan.com", "calebkan.com"]);
+  assert.equal(config.workersDev, true);
+  assert.equal(config.assets.runWorkerFirst, true);
+  assert.equal(config.assets.htmlHandling, "none");
+  assert.equal(config.assets.notFoundHandling, "none");
+  assert.equal(config.observability.redactQueryString, true);
+  const secrets = Object.keys(
+    parseEnv(await readFile(".dev.vars.example", "utf8")),
   );
-  assert.equal(config.assets.directory, "../client");
-  assert.equal(config.assets.run_worker_first, true);
-  assert.equal(config.assets.html_handling, "none");
-  assert.equal(config.assets.not_found_handling, "none");
-  assert.equal(config.observability.redact_query_string, true);
+  assert.deepEqual(
+    Object.keys(config.env).sort(),
+    ["ASSETS", ...secrets].sort(),
+  );
+  assert.equal(config.env.ASSETS.type, "assets");
+  for (const name of secrets) {
+    assert.equal(config.env[name].type, "secret", name);
+    assert.deepEqual(Object.keys(config.env[name]), ["type"], name);
+  }
 });
 
 test("prerendered content, metadata, and synchronous boot survive the build", async () => {

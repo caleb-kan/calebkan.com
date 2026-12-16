@@ -8,14 +8,14 @@
 - [GitHub](../api/github-contributions.ts) and [Spotify](../api/now-playing.ts)
   fetch the live data. The [browser](../src/lib/) and [Worker](../worker/index.ts)
   use [shared checks](../shared/) for incoming data.
-- [Wrangler](../wrangler.jsonc) configures the Worker and both domains.
-  Only `dist/client` contains public files. Keep the Worker bundle and
-  deployment settings in `dist/calebkan_com`.
+- [Cloudflare configuration](../cloudflare.config.ts) defines the Worker,
+  its bindings, and both domains. Only the `assets` folder under
+  `.cloudflare/output/v1/workers/default` contains public files.
 
 ## Preview a change
 
 Run [the project checks](../README.md#check-your-changes), then run
-`npx wrangler deploy --dry-run` to check the deployment package.
+`npx cf deploy --prebuilt --dry-run` to check the deployment package.
 Use `npm run preview` to open the build at <http://127.0.0.1:8787>.
 Restart the preview after each rebuild.
 
@@ -24,14 +24,17 @@ desktop widths. Try a change in playback and a slow calendar response.
 
 ## Release or roll back
 
-GitHub Actions checks pull requests and pushes to `main`. Cloudflare builds
-a preview for other branches. A successful build on `main` deploys to
-production. Confirm the commit in Cloudflare and check
-[the live site](https://www.calebkan.com/).
+GitHub Actions checks pull requests and pushes to `main`. Cloudflare Workers
+Builds runs `npm run check` and uses the tested output for both commands.
 
-If a manual release is needed, sign in with `npx wrangler login`, run
-`npm run check`, then `npm run deploy`. To undo a release, open **Deployments**
-for the `calebkan-com` Worker in Cloudflare or use `npx wrangler rollback`.
+- On other branches, `npx cf workers versions create --prebuilt` uploads a
+  preview without changing production traffic.
+- On `main`, `npx cf deploy --prebuilt` publishes the site. Confirm the
+  commit in Cloudflare and check [the live site](https://www.calebkan.com/).
+
+For a manual release, sign in with `npx cf auth login`, run `npm run check`,
+then run `npx cf deploy --prebuilt`. To roll back, open **Deployments** for
+the `calebkan-com` Worker in Cloudflare.
 
 ## Restore missing live data
 
@@ -41,7 +44,7 @@ Spotify normally returns `isPlaying: false` when nothing is playing.
 For a rate limit, wait for the number of seconds in `Retry-After`.
 
 The [local template](../.dev.vars.example) lists the four secret names.
-Update production values with `npx wrangler secret put NAME`. Update
+Update production secrets in the Worker's **Settings** in Cloudflare and
 `.dev.vars` separately for local development. Never put secrets in build
 settings or logs.
 
@@ -57,9 +60,9 @@ settings or logs.
 Keep its Node types rule aligned with [the Node version](../.nvmrc).
 Keep security alerts and security updates enabled.
 
-Match Wrangler to the version required by `@cloudflare/vite-plugin` and
-Miniflare to the version required by Wrangler. The build tests check both
-so the disconnect tests use the same Worker runtime as local development.
+Match Miniflare to the version required by `@cloudflare/vite-plugin`.
+The build tests check that the plugin, the Cloudflare CLI, and the
+disconnect tests share one copy of Miniflare and workerd.
 
 ## Preserve Cloudflare settings
 

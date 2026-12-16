@@ -1,14 +1,13 @@
 {
   "extends": "./tsconfig.worker.json",
   "compilerOptions": {
-    "types": ["node", "vite/client", "./worker-configuration.d.ts"]
+    "types": ["node", "vite/client", "./.cloudflare/types/index.d.ts"]
   },
   "include": [
     "api",
     "worker",
     "tests/api.test.ts",
     "tests/spotify-track.test.ts",
-    "tests/worker.test.ts",
-    "worker-configuration.d.ts"
+    "tests/worker.test.ts"
   ]
 }

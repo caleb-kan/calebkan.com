@@ -1,6 +1,7 @@
 AGENTS.md
 CLAUDE.md
 .claude/
+.cloudflare/
 .wrangler/
 .playwright-mcp/
 dist/

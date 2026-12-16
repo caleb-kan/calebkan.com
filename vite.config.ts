@@ -39,7 +39,8 @@ export default defineConfig(async ({ command }) => {
     plugins: [
       react(),
       tailwindcss(),
-      cloudflare(),
+      // Keep Vite's Node SSR environment available to prerender the home page.
+      cloudflare({ viteEnvironment: { name: "worker" } }),
       {
         name: "prerender-portfolio",
         configureServer(devServer: ViteDevServer) {

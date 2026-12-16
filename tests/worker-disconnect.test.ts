@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
-import { readFile } from "node:fs/promises";
 import { Socket } from "node:net";
 import test from "node:test";
 import {
@@ -8,6 +7,7 @@ import {
   Miniflare,
   Response as WorkerResponse,
 } from "miniflare";
+import { readWorkerConfig, workerDirectory } from "./build-output";
 
 const calendar = {
   data: {
@@ -30,9 +30,7 @@ for (const api of ["github-contributions", "now-playing"]) {
     `${api} survives the client disconnecting during a shared refresh`,
     { timeout: 15000 },
     async (t) => {
-      const config = JSON.parse(
-        await readFile("dist/calebkan_com/wrangler.json", "utf8"),
-      );
+      const config = await readWorkerConfig();
       let refreshes = 0;
       const client = new Socket();
       t.after(() => {
@@ -41,9 +39,9 @@ for (const api of ["github-contributions", "now-playing"]) {
       const runtime = new Miniflare(
         convertV4MiniflareOptions({
           cf: false,
-          scriptPath: "dist/calebkan_com/index.js",
+          scriptPath: `${workerDirectory}/bundle/${config.manifest.mainModule}`,
           modules: true,
-          compatibilityDate: config.compatibility_date,
+          compatibilityDate: config.compatibilityDate,
           unsafeDirectSockets: [{ host: "127.0.0.1", port: 0 }],
           bindings: {
             GITHUB_TOKEN: "test",
